@@ -12,6 +12,18 @@ const example = [
   { timestamp: "2026-01-05T09:30:00+05:30", open: 103, high: 107, low: 102, close: 106 },
 ];
 
+const pineExample = `//@version=6
+strategy("EMA Crossover", overlay=true)
+fast = ta.ema(close, 9)
+slow = ta.ema(close, 21)
+longSignal = ta.crossover(fast, slow)
+shortSignal = ta.crossunder(fast, slow)
+if longSignal
+    strategy.entry("Long", strategy.long)
+if shortSignal
+    strategy.close("Long")
+`;
+
 const money = (value: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(value);
 
 export default function BacktestingPage() {
@@ -23,7 +35,7 @@ export default function BacktestingPage() {
   const [toDate, setToDate] = useState("2026-12-31T15:30");
   const [interval, setInterval] = useState("5minute");
   const [loadingCandles, setLoadingCandles] = useState(false);
-  const [fastEma, setFastEma] = useState(9);
+  const [usePineRuntime, setUsePineRuntime] = useState(true);\n  const [pineSource, setPineSource] = useState(pineExample);\n  const [fastEma, setFastEma] = useState(9);
   const [slowEma, setSlowEma] = useState(21);
   const [stopLoss, setStopLoss] = useState(1);
   const [takeProfit, setTakeProfit] = useState(2);
@@ -88,6 +100,14 @@ export default function BacktestingPage() {
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"><label className="text-xs text-slate-400">From (IST)<input type="datetime-local" value={fromDate} onChange={e=>setFromDate(e.target.value)} className="mt-2 w-full rounded-lg border border-white/10 bg-[#090d16] px-3 py-2 text-sm text-slate-200"/></label><label className="text-xs text-slate-400">To (IST)<input type="datetime-local" value={toDate} onChange={e=>setToDate(e.target.value)} className="mt-2 w-full rounded-lg border border-white/10 bg-[#090d16] px-3 py-2 text-sm text-slate-200"/></label><label className="text-xs text-slate-400">Interval<select value={interval} onChange={e=>setInterval(e.target.value)} className="mt-2 w-full rounded-lg border border-white/10 bg-[#090d16] px-3 py-2 text-sm text-slate-200">{["minute","3minute","5minute","10minute","15minute","30minute","60minute","day"].map(x=><option key={x} value={x}>{x}</option>)}</select></label><div className="flex items-end"><button onClick={loadHistorical} disabled={!selectedInstrument||loadingCandles} className="w-full rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold hover:bg-emerald-500 disabled:opacity-50">{loadingCandles?"Loading candles...":"Fetch historical candles"}</button></div></div>
           {dataMessage && <p className="mt-3 text-xs text-emerald-300">{dataMessage}</p>}
         </section>
+        <section className="rounded-2xl border border-white/10 bg-[#111827] p-5">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <div><h2 className="font-semibold">Pine Script source</h2><p className="mt-1 text-xs text-slate-500">Paste the strategy source you want to simulate.</p></div>
+            <label className="flex items-center gap-2 text-xs text-blue-200"><input type="checkbox" checked={usePineRuntime} onChange={e=>setUsePineRuntime(e.target.checked)} /> Run Pine subset</label>
+          </div>
+          <textarea value={pineSource} onChange={e=>setPineSource(e.target.value)} spellCheck={false} disabled={!usePineRuntime} className="min-h-[230px] w-full rounded-xl border border-white/10 bg-[#090d16] p-4 font-mono text-xs leading-6 text-slate-200 outline-none focus:border-blue-400/50 disabled:opacity-40"/>
+          <p className="mt-2 text-xs text-slate-500">Supported: strategy(), two ta.ema(close, length) variables, crossover/crossunder signals, strategy.entry long and strategy.close. Other Pine syntax returns a validation error.</p>
+        </section>
         <section className="grid gap-5 xl:grid-cols-[1.4fr_.8fr]">
           <article className="rounded-2xl border border-white/10 bg-[#111827] p-5">
             <div className="mb-3 flex items-center justify-between"><h2 className="font-semibold">Historical candle data</h2><span className="text-xs text-slate-500">JSON · OHLC</span></div>
@@ -107,7 +127,7 @@ export default function BacktestingPage() {
                 {label:"Initial capital ₹",value:capital,set:setCapital,min:1},
               ].map(field=><label key={field.label} className="block"><span className="mb-2 block text-xs text-slate-400">{field.label}</span><input type="number" min={field.min} value={field.value} onChange={e=>field.set(Number(e.target.value))} className="w-full rounded-lg border border-white/10 bg-[#090d16] px-3 py-2.5 text-sm outline-none focus:border-blue-400/50"/></label>)}
             </div>
-            <div className="mt-5 rounded-xl border border-white/5 bg-[#0c1220] p-3 text-xs leading-5 text-slate-500">Execution model: long-only EMA crossover, next-candle-open fills, optional protective stop and target, and end-of-data position close. Brokerage, taxes, slippage and market impact are not included.</div>
+            <div className="mt-5 rounded-xl border border-white/5 bg-[#0c1220] p-3 text-xs leading-5 text-slate-500">Execution model: Pine subset signals with next-candle-open fills, percentage stop/target and end-of-data close. If Pine mode is off, the legacy EMA crossover simulator runs. Brokerage, taxes, slippage and market impact are not included.</div>
           </article>
         </section>
         {error && <div role="alert" className="flex items-center gap-2 rounded-xl border border-rose-400/20 bg-rose-400/5 p-4 text-sm text-rose-200"><CircleAlert size={16}/>{error}</div>}
