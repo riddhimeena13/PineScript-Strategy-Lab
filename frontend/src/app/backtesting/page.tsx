@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowLeft, ChartNoAxesCombined, CircleAlert, Play, ShieldCheck } from "lucide-react";
-import { backtestApi, marketDataApi, strategyApi, type BacktestCandle, type BacktestResult, type Strategy, type ZerodhaInstrument } from "@/lib/api";
+import { backtestApi, marketDataApi, strategyApi, type BacktestCandle, type BacktestResult, type Strategy, type ZerodhaInstrument, type QuoteSnapshot } from "@/lib/api";
 
 const sampleCloses = [
   100, 99, 98, 97, 96, 95, 94, 95, 96, 97, 98, 99,
@@ -42,6 +42,8 @@ export default function BacktestingPage() {
   const [symbolQuery, setSymbolQuery] = useState("");
   const [instruments, setInstruments] = useState<ZerodhaInstrument[]>([]);
   const [selectedInstrument, setSelectedInstrument] = useState<ZerodhaInstrument | null>(null);
+  const [quote, setQuote] = useState<QuoteSnapshot | null>(null);
+  const [loadingQuote, setLoadingQuote] = useState(false);
   const [fromDate, setFromDate] = useState("2026-12-01T09:15");
   const [toDate, setToDate] = useState("2026-12-31T15:30");
   const [interval, setInterval] = useState("5minute");
@@ -88,6 +90,19 @@ export default function BacktestingPage() {
     }
     try { setInstruments(await marketDataApi.searchInstruments(query)); }
     catch (e) { setError(e instanceof Error ? e.message : "Zerodha instrument search failed."); }
+  }
+
+  async function loadQuote() {
+    if (!selectedInstrument) return;
+    setLoadingQuote(true);
+    setError("");
+    try {
+      setQuote(await marketDataApi.quote(selectedInstrument.tradingsymbol));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Unable to fetch live quote.");
+    } finally {
+      setLoadingQuote(false);
+    }
   }
 
   async function loadHistorical() {
