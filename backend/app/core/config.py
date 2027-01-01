@@ -16,7 +16,9 @@ class Settings(BaseSettings):
     api_port: int = 8000
     cors_origins: list[str] = ["http://localhost:3000"]
     database_url: str = "postgresql+asyncpg://psl:psl_dev_password@localhost:5432/pinescript_lab"
-    redis_url: str = "redis://localhost:6379/0"\n    zerodha_api_key: str = ""\n    zerodha_access_token: str = ""
+    redis_url: str = "redis://localhost:6379/0"
+    zerodha_api_key: str = ""
+    zerodha_access_token: str = ""
 
 
 @lru_cache
