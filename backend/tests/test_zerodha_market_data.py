@@ -25,7 +25,7 @@ class FakeKite:
                 "ohlc": {"open": 2480, "high": 2510, "low": 2470, "close": 2495},
             }
         }
-\n    def historical_data(self, token, start, end, interval, continuous=False, oi=False):
+    def historical_data(self, token, start, end, interval, continuous=False, oi=False):
         assert token == 123
         assert interval == "5minute"
         assert continuous is False and oi is False
