@@ -7,8 +7,8 @@ import {
 
 const navigation = [
   { label: "Dashboard", icon: LayoutDashboard, active: true },
-  { label: "My Strategies", icon: BookOpen },
-  { label: "Pine Editor", icon: Code2 },
+  { label: "My Strategies", icon: BookOpen, href: "/strategies" },
+  { label: "Pine Editor", icon: Code2, href: "/strategies" },
   { label: "Backtesting Lab", icon: ChartNoAxesCombined },
   { label: "Live Paper Trading", icon: Radio },
   { label: "Stock Scanner", icon: ScanSearch },
