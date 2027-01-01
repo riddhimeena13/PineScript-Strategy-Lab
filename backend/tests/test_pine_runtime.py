@@ -91,7 +91,7 @@ def gold_candles(with_volume=True):
     for i in range(180):
         price += (1.2 if (i // 12) % 2 == 0 else -1.0) + (0.2 if i % 3 == 0 else -0.1)
         result.append(Candle(
-            timestamp=f"2027-01-{1 + i // 100:02d}T09:{i % 60:02d}:00",
+            timestamp=f"2027-01-01T09:{i:03d}:00",
             open=price - 0.2, high=price + 1.0, low=price - 1.0, close=price,
             volume=1000 + i if with_volume else None,
         ))
