@@ -92,6 +92,7 @@ async def connection_status(
             "message": "Connect your Zerodha account to continue.",
         }
     from kiteconnect import KiteConnect
+    from kiteconnect.exceptions import KiteException
 
     try:
         access_token = await get_active_access_token(session)
@@ -111,7 +112,7 @@ async def connection_status(
             "login_time": current_session.get("login_time"),
             "message": "Zerodha session is active.",
         }
-    except Exception:
+    except KiteException:
         return {
             "configured": True,
             "connected": False,
