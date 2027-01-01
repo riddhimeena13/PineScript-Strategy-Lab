@@ -109,7 +109,7 @@ class ZerodhaPaperMonitor:
                             await self._sync_subscriptions(symbols, token)
             except asyncio.CancelledError:
                 raise
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001
                 logger.exception("Zerodha paper monitor supervisor error")
                 self._record_error(str(exc))
             await asyncio.sleep(self.poll_seconds)
