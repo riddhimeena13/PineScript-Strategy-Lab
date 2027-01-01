@@ -121,28 +121,36 @@ def test_missing_or_invalid_broker_timestamp_returns_none():
 
 def test_schedule_tick_rejects_duplicate_and_out_of_order_ticks(monkeypatch):
     monitor = ZerodhaPaperMonitor()
+    monitor._token_to_symbol = {738561: "RELIANCE"}
     accepted_prices = []
 
-    async def fake_apply_tick(token, price, broker_timestamp=None):
-        accepted_prices.append(price)
+    class FakeSessionContext:
+        async def __aenter__(self):
+            return self
 
-    monkeypatch.setattr(monitor, "_apply_tick", fake_apply_tick)
+        async def __aexit__(self, exc_type, exc, tb):
+            return False
+
+    async def fake_mark_symbol(session, symbol, price):
+        accepted_prices.append(price)
+        return []
+
+    monkeypatch.setattr(
+        "app.services.zerodha_paper_monitor.SessionLocal",
+        lambda: FakeSessionContext(),
+    )
+    monkeypatch.setattr(
+        "app.services.zerodha_paper_monitor.mark_symbol",
+        fake_mark_symbol,
+    )
 
     async def exercise():
         first = datetime(2027, 1, 1, 10, 0, tzinfo=UTC)
         monitor._schedule_tick(738561, Decimal("100"), first)
         monitor._schedule_tick(738561, Decimal("101"), first)
-        monitor._schedule_tick(
-            738561,
-            Decimal("99"),
-            first - timedelta(seconds=1),
-        )
-        monitor._schedule_tick(
-            738561,
-            Decimal("102"),
-            first + timedelta(seconds=1),
-        )
-        await asyncio.sleep(0)
+        monitor._schedule_tick(738561, Decimal("99"), first - timedelta(seconds=1))
+        monitor._schedule_tick(738561, Decimal("102"), first + timedelta(seconds=1))
+        await asyncio.sleep(0.05)
 
     asyncio.run(exercise())
     assert accepted_prices == [Decimal("100"), Decimal("102")]
@@ -150,42 +158,49 @@ def test_schedule_tick_rejects_duplicate_and_out_of_order_ticks(monkeypatch):
 
 def test_simulated_websocket_filters_ticks_independently(monkeypatch):
     monitor = ZerodhaPaperMonitor()
+    monitor._token_to_symbol = {738561: "RELIANCE", 2953217: "TCS"}
     accepted = []
 
-    async def fake_apply_tick(token, price, broker_timestamp=None):
-        await asyncio.sleep(0.01)
-        accepted.append((token, price))
+    class FakeSessionContext:
+        async def __aenter__(self):
+            return self
 
-    monkeypatch.setattr(monitor, "_apply_tick", fake_apply_tick)
+        async def __aexit__(self, exc_type, exc, tb):
+            return False
+
+    async def fake_mark_symbol(session, symbol, price):
+        await asyncio.sleep(0.01)
+        accepted.append((symbol, price))
+        return []
+
+    monkeypatch.setattr(
+        "app.services.zerodha_paper_monitor.SessionLocal",
+        lambda: FakeSessionContext(),
+    )
+    monkeypatch.setattr(
+        "app.services.zerodha_paper_monitor.mark_symbol",
+        fake_mark_symbol,
+    )
 
     async def exercise():
         monitor._loop = asyncio.get_running_loop()
-
         t1 = datetime(2027, 1, 1, 10, 0, tzinfo=UTC)
         t2 = datetime(2027, 1, 1, 10, 0, 1, tzinfo=UTC)
-
         ticks = [
-            {"instrument_token": 738561, "last_price": 100,
-             "exchange_timestamp": t1},
-            {"instrument_token": 738561, "last_price": 101,
-             "exchange_timestamp": t1},  # Duplicate
-            {"instrument_token": 738561, "last_price": 99,
-             "exchange_timestamp": t1 - timedelta(seconds=1)},  # Old
-            {"instrument_token": 738561, "last_price": 102,
-             "exchange_timestamp": t2},  # New
-            {"instrument_token": 2953217, "last_price": 200,
-             "exchange_timestamp": t1},  # Independent TCS tick
+            {"instrument_token": 738561, "last_price": 100, "exchange_timestamp": t1},
+            {"instrument_token": 738561, "last_price": 101, "exchange_timestamp": t1},
+            {"instrument_token": 738561, "last_price": 99, "exchange_timestamp": t1 - timedelta(seconds=1)},
+            {"instrument_token": 738561, "last_price": 102, "exchange_timestamp": t2},
+            {"instrument_token": 2953217, "last_price": 200, "exchange_timestamp": t1},
         ]
-
         await asyncio.to_thread(monitor._on_ticks, None, ticks)
-        await asyncio.sleep(0.05)
+        await asyncio.sleep(0.1)
 
     asyncio.run(exercise())
-
     assert accepted == [
-        (738561, Decimal("100")),
-        (738561, Decimal("102")),
-        (2953217, Decimal("200")),
+        ("RELIANCE", Decimal("100")),
+        ("RELIANCE", Decimal("102")),
+        ("TCS", Decimal("200")),
     ]
 
 
