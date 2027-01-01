@@ -8,6 +8,7 @@ from app.db.session import get_db
 from app.services.zerodha_auth import (
     clear_session,
     create_login_url,
+    get_active_access_token,
     load_session,
     save_session,
     verify_oauth_state,
@@ -65,9 +66,10 @@ async def connection_status(session: AsyncSession = Depends(get_db)):  # noqa: B
                 "message": "Connect your Zerodha account to continue."}
     from kiteconnect import KiteConnect
 
-    def check_profile():
+    access_token = await get_active_access_token(session)
+\n    def check_profile():
         kite = KiteConnect(api_key=settings.zerodha_api_key)
-        kite.set_access_token(token_data["access_token"])
+        kite.set_access_token(access_token)
         return kite.profile()
 
     try:
@@ -98,6 +100,7 @@ async def refresh_session(session: AsyncSession = Depends(get_db)):  # noqa: B00
         return kite.renew_access_token(refresh_token, settings.zerodha_api_secret)
 
     renewed = await run_in_threadpool(renew)
+    renewed.setdefault("refresh_token", refresh_token)
     await save_session(session, renewed)
     return {"connected": True, "message": "Zerodha session refreshed."}
 
