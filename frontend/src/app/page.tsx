@@ -11,7 +11,7 @@ const navigation = [
   { label: "My Strategies", icon: BookOpen, href: "/strategies" },
   { label: "Pine Editor", icon: Code2, href: "/strategies" },
   { label: "Backtesting Lab", icon: ChartNoAxesCombined, href: "/backtesting" },
-  { label: "Live Paper Trading", icon: Radio },
+  { label: "Live Paper Trading", icon: Radio, href: "/paper-trading" },
   { label: "Stock Scanner", icon: ScanSearch },
   { label: "Analytics", icon: BarChart3 },
   { label: "Zerodha Connection", icon: Cable, href: "/settings/zerodha" },
@@ -21,7 +21,7 @@ const cards = [
   { label: "Strategy Management", value: "Ready", note: "Create and version strategies", icon: Code2 },
   { label: "Pine Source Validation", value: "Ready", note: "Supported syntax checks", icon: ShieldCheck },
   { label: "Backtesting", value: "Ready", note: "EMA and supported Pine subset", icon: ChartNoAxesCombined },
-  { label: "Zerodha Data", value: "Setup", note: "Requires local Kite credentials", icon: Cable },
+  { label: "Paper Trading", value: "Ready", note: "Persistent virtual positions", icon: Wallet },
 ];
 const readiness = [
   ["Strategy CRUD and immutable versions", "Implemented"],
@@ -29,7 +29,7 @@ const readiness = [
   ["EMA and supported Pine-subset backtests", "Implemented"],
   ["Zerodha OAuth and encrypted session storage", "Implemented"],
   ["Zerodha historical market-data access", "Credential required"],
-  ["Live streaming and full paper execution", "Planned"],
+  ["Persistent paper positions, SL/Target and P&L", "Implemented"],\n  ["Continuous live streaming", "Planned"],
   ["Scanner and analytics workflows", "Planned"],
 ];
 
