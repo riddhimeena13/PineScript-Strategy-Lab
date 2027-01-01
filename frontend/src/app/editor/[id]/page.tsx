@@ -27,7 +27,8 @@ const configurePineLanguage: BeforeMount = (monaco) => {
 export default function PineEditorPage() {
   const params = useParams<{ id: string }>();
   const id = params.id;
-  const [strategy, setStrategy] = useState<StrategyDetail | null>(null);\n  const [versions, setVersions] = useState<import("@/lib/api").StrategyVersion[]>([]);
+  const [strategy, setStrategy] = useState<StrategyDetail | null>(null);
+  const [versions, setVersions] = useState<import("@/lib/api").StrategyVersion[]>([]);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [source, setSource] = useState("");
@@ -39,8 +40,9 @@ export default function PineEditorPage() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const result = await strategyApi.get(id);
+      const [result, history] = await Promise.all([strategyApi.get(id), strategyApi.versions(id)]);
       setStrategy(result);
+      setVersions(history);
       setName(result.name);
       setDescription(result.description ?? "");
       setSource(result.latest_version?.pine_source ?? "");
@@ -59,6 +61,7 @@ export default function PineEditorPage() {
       const version = await strategyApi.saveVersion(id, source);
       const refreshed = await strategyApi.get(id);
       setStrategy(refreshed);
+      setVersions(await strategyApi.versions(id));
       setMessage(`Saved as version ${version.version_number} · ${version.source_hash.slice(0, 12)}`);
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to save strategy"); }
     finally { setSaving(false); }
