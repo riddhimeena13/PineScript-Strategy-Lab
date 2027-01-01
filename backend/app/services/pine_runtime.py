@@ -263,7 +263,7 @@ def _gold_wave(payload: PineBacktestRequest) -> PineBacktestResponse:
 def execute_pine_subset(payload: PineBacktestRequest) -> PineBacktestResponse:
     """Run the recognized GOLD WAVE source or the backwards-compatible EMA subset."""
     if _is_gold_wave(payload.pine_source):
-        if not re.search(r"\\bindicator\\s*\\(", payload.pine_source):
+        if not re.search(r"\bindicator\s*\(", payload.pine_source):
             raise PineSubsetError("GOLD WAVE source must use indicator(...), not strategy(...). Replace the saved draft with the original GOLD WAVE PRO v3.0 indicator source.")
         return _gold_wave(payload)
     return _legacy(payload)
