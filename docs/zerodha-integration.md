@@ -1,25 +1,39 @@
 # Zerodha Integration Contract
 
-Zerodha Kite Connect is the only broker/data provider in scope.
+Zerodha Kite Connect is the only broker/data provider in scope. This integration is read-only and paper-trading focused.
 
-## Implemented read-only market data
+## Dashboard login
 
-- Backend-only credentials: `ZERODHA_API_KEY` and `ZERODHA_ACCESS_TOKEN`.
-- `GET /api/market-data/instruments?q=REL&exchange=NSE` searches the NSE equity instrument master and resolves instrument tokens automatically. The instrument list is cached in process memory for one hour.
-- `GET /api/market-data/historical` accepts an instrument token, date range and supported candle interval and returns normalized OHLCV candles.
-- The Backtesting Lab can search symbols, select an instrument and fetch historical candles without manual token entry.
-- The adapter uses the official `kiteconnect` Python SDK. SDK calls run in a worker thread so they do not block the async API event loop.
+1. Configure the backend environment variables listed in `backend/.env.example`.
+2. Register `ZERODHA_REDIRECT_URL` exactly in the Kite Developer Console. The redirect must point to `/api/zerodha/callback`.
+3. Run database migrations before starting the API.
+4. Open Dashboard → Zerodha Connection → Connect with Zerodha and complete the Kite login.
+5. The callback exchanges the short-lived request token server-side and stores the resulting session encrypted in PostgreSQL.
 
-## Backend setup
+Endpoints:
+- `GET /api/zerodha/login` starts the official Kite login redirect.
+- `GET /api/zerodha/callback` validates signed, time-limited OAuth state and exchanges the request token.
+- `GET /api/zerodha/status` checks the current Kite profile/session.
+- `POST /api/zerodha/refresh` renews the session only when Zerodha issued an eligible refresh token.
+- `DELETE /api/zerodha/session` removes the saved encrypted session.
 
-Copy the variables from `backend/.env.example` into the backend `.env` file and configure the API key and current access token there. Never place either value in frontend environment variables or commit them. Kite access tokens expire and must be refreshed through the normal Kite login/session process; an OAuth/login callback flow is not yet implemented in this phase.
+## Credentials and token safety
 
-Historical data availability depends on the Kite Connect app's market-data entitlement. API errors are returned as a clear service error; they are not replaced with fabricated candles.
+- Keep `ZERODHA_API_KEY`, `ZERODHA_API_SECRET`, `ZERODHA_TOKEN_ENCRYPTION_KEY`, and `ZERODHA_OAUTH_STATE_SECRET` only in the backend environment.
+- Generate a Fernet key with `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`.
+- Use a long random value for `ZERODHA_OAUTH_STATE_SECRET`.
+- Never commit credentials or put API secrets/access tokens in frontend environment variables.
+- Session tokens are encrypted before being stored in the existing PostgreSQL `system_settings` row.
 
-## Current boundaries and next work
+## Daily token policy
 
-- Initial instrument search is restricted to NSE cash-equity instruments.
-- The instrument master cache is process-local; durable daily synchronization into PostgreSQL is a follow-up task.
-- Historical requests are limited to 365 days per request and supported intervals are validated.
-- Live WebSocket market data, durable instrument master sync and automated token login/refresh are not yet implemented.
-- Paper-only safety: this adapter exposes no order placement, modification or cancellation methods. Do not add them.
+Kite access tokens normally expire the following morning. Zerodha only provides refresh tokens to certain approved platforms. If a refresh token is present, the backend attempts renewal automatically after the login date rolls over. If no refresh token was issued, the user must click Connect with Zerodha and complete Kite login again for the new trading day. Background login without user authorization is not supported.
+
+## Read-only market data
+
+- `GET /api/market-data/instruments?q=REL&exchange=NSE` searches NSE cash-equity instruments and resolves tokens automatically. The instrument list is cached in process memory for one hour.
+- `GET /api/market-data/historical` returns normalized OHLCV candles.
+- Historical requests are limited to 365 days and supported intervals are validated.
+- Market-data availability depends on the Kite Connect app's entitlement.
+- The adapter exposes no order placement, modification or cancellation methods.
+- Live WebSocket streaming and durable instrument-master synchronization are not implemented yet.
