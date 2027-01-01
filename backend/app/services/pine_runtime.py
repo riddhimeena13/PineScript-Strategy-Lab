@@ -46,7 +46,7 @@ def execute_pine_subset(source: str, candles: list[Candle]) -> dict:
         raise PineSubsetError("Only Pine Script v6 source is supported.")
     if not re.search(r"\bstrategy\s*\(", cleaned):
         raise PineSubsetError("Pine runtime requires a strategy() declaration.")
-    if len(assignments) != 2 or len(crosses) != 1 or len(entries) != 1 or len(closes) != 1:
+    if len(assignments) != 2 or len(crosses) != 2 or len(entries) != 1 or len(closes) != 1:
         raise PineSubsetError(
             "Supported subset: exactly two ta.ema(close, length) assignments, one "
             "ta.crossover/ta.crossunder assignment, one conditional strategy.entry(..., "
