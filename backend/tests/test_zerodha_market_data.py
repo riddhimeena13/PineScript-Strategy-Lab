@@ -25,7 +25,7 @@ class FakeKite:
 
 def test_search_returns_nse_equity_and_resolves_token(monkeypatch):
     adapter = ZerodhaMarketData()
-    monkeypatch.setattr(adapter, "_client", lambda: FakeKite())
+    monkeypatch.setattr(adapter, "_client", lambda access_token=None: FakeKite())
 
     results = adapter.search_instruments("reli")
 
