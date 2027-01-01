@@ -112,7 +112,7 @@ Open:
 - The Pine runtime supports only its explicitly documented subset; it is not a full Pine v6 compiler and does not guarantee TradingView-equivalent results for arbitrary scripts.
 - The current Pine runtime supports a narrow long-only EMA crossover/close pattern with configured percentage stop-loss/take-profit. Unsupported statements are rejected.
 - Zerodha refresh tokens are not available to every Kite Connect app. If Zerodha does not issue one, the user must complete interactive login again when the access token expires.
-- Live market streaming, complete NIFTY 50 universe automation, full paper execution engine, scanner and analytics workflows are not represented as complete features.
+- Paper Trading v1 is manual price-marking only: there is no continuous WebSocket feed or automatic background SL/Target watcher. SL/Target checks run when a price snapshot is submitted. Triggered exits are simulated at the configured level and do not model slippage, brokerage, taxes or market impact.\n- Complete NIFTY 50 universe automation, scanner and analytics workflows are not represented as complete features.
 - Actual Zerodha OAuth and market-data access cannot be verified by CI without the user's credentials, registered redirect URL and applicable Kite Connect entitlements.
 - Never add real broker order-placement calls without a separately approved product and safety review.
 
