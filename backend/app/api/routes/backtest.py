@@ -1,4 +1,4 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 
 from app.schemas.backtest import BacktestRequest, BacktestResponse
 from app.services.backtest_engine import run_backtest
@@ -11,8 +11,6 @@ async def run_candle_backtest(payload: BacktestRequest) -> BacktestResponse:
     """Run a deterministic EMA crossover simulation; no broker or order APIs are called."""
     return run_backtest(payload)
 
- 
-from fastapi import HTTPException
 
 from app.schemas.pine_runtime import PineBacktestRequest, PineBacktestResponse
 from app.services.pine_runtime import PineSubsetError, execute_pine_subset
