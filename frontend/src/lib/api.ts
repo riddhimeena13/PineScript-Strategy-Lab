@@ -41,6 +41,9 @@ export const backtestApi = {
   run: (payload: BacktestRequest) => request<BacktestResult>("/backtest/run", {
     method: "POST", body: JSON.stringify(payload),
   }),
+  runPine: (payload: PineBacktestRequest) => request<PineBacktestResult>("/backtest/run-pine", {
+    method: "POST", body: JSON.stringify(payload),
+  }),
 };
 
 export const compilerApi = {
