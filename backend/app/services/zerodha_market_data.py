@@ -18,9 +18,10 @@ class ZerodhaMarketData:
 
     def _client(self, access_token: str | None = None):
         settings = get_settings()
-        token = access_token or settings.zerodha_access_token\n        if not settings.zerodha_api_key or not token:
+        token = access_token or settings.zerodha_access_token
+        if not settings.zerodha_api_key or not token:
             raise ZerodhaNotConfiguredError(
-                "Configure ZERODHA_API_KEY and ZERODHA_ACCESS_TOKEN on the backend."
+                "Configure Zerodha API credentials and connect a valid Kite session."
             )
         from kiteconnect import KiteConnect
 
@@ -28,7 +29,12 @@ class ZerodhaMarketData:
         client.set_access_token(token)
         return client
 
-    def search_instruments(self, query: str, exchange: str = "NSE", access_token: str | None = None) -> list[dict[str, Any]]:
+    def search_instruments(
+        self,
+        query: str,
+        exchange: str = "NSE",
+        access_token: str | None = None,
+    ) -> list[dict[str, Any]]:
         needle = query.strip().upper()
         if len(needle) < 2:
             return []
@@ -47,8 +53,10 @@ class ZerodhaMarketData:
             item for item in instruments
             if item.get("segment") == "NSE"
             and item.get("instrument_type") == "EQ"
-            and (needle in item.get("tradingsymbol", "").upper()
-                 or needle in item.get("name", "").upper())
+            and (
+                needle in item.get("tradingsymbol", "").upper()
+                or needle in item.get("name", "").upper()
+            )
         ]
         return [
             {
@@ -62,9 +70,17 @@ class ZerodhaMarketData:
         ]
 
     def historical_candles(
-        self, instrument_token: int, from_date: str, to_date: str, interval: str
+        self,
+        instrument_token: int,
+        from_date: str,
+        to_date: str,
+        interval: str,
+        access_token: str | None = None,
     ) -> list[dict[str, Any]]:
-        if interval not in {"minute", "3minute", "5minute", "10minute", "15minute", "30minute", "60minute", "day"}:
+        if interval not in {
+            "minute", "3minute", "5minute", "10minute",
+            "15minute", "30minute", "60minute", "day",
+        }:
             raise ValueError("Unsupported candle interval.")
         rows = self._client(access_token).historical_data(
             instrument_token, from_date, to_date, interval, continuous=False, oi=False
