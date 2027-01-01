@@ -109,3 +109,21 @@ def test_gold_wave_vwap_requires_volume_when_enabled():
     payload = PineBacktestRequest(pine_source=GOLD_WAVE_SOURCE, candles=gold_candles(False))
     with pytest.raises(PineSubsetError, match="candle volume is missing"):
         execute_pine_subset(payload)
+
+
+
+def test_gold_wave_rejects_strategy_declaration_with_clear_message():
+    source = GOLD_WAVE_SOURCE.replace('indicator("GOLD WAVE PRO v3.0"', 'strategy("GOLD WAVE PRO v3.0"')
+    with pytest.raises(PineSubsetError, match="must use indicator"):
+        execute_pine_subset(PineBacktestRequest(pine_source=source, candles=gold_candles()))
+
+
+def test_gold_wave_rejects_all_zero_volume_when_vwap_enabled():
+    candles_with_zero_volume = [
+        Candle(timestamp=c.timestamp, open=c.open, high=c.high, low=c.low,
+               close=c.close, volume=0)
+        for c in gold_candles()
+    ]
+    payload = PineBacktestRequest(pine_source=GOLD_WAVE_SOURCE, candles=candles_with_zero_volume)
+    with pytest.raises(PineSubsetError, match="zero volume for every candle"):
+        execute_pine_subset(payload)
