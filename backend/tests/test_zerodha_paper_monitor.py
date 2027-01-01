@@ -1,4 +1,13 @@
-from app.services.zerodha_paper_monitor import build_nse_equity_token_map
+import asyncio
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
+
+from app.services.zerodha_paper_monitor import (
+    ZerodhaPaperMonitor,
+    build_nse_equity_token_map,
+    extract_broker_timestamp,
+    is_newer_tick,
+)
 
 
 def test_token_map_contains_only_exact_nse_equity_instruments():
@@ -42,8 +51,6 @@ def test_token_map_normalizes_symbols_and_ignores_missing_tokens():
     assert build_nse_equity_token_map(instruments) == {"INFY": 408065}
 
 def test_exhausted_reconnect_marks_monitor_disconnected_and_can_be_cleared():
-    from app.services.zerodha_paper_monitor import ZerodhaPaperMonitor
-
     class FakeTicker:
         closed = False
 
@@ -62,17 +69,6 @@ def test_exhausted_reconnect_marks_monitor_disconnected_and_can_be_cleared():
     assert ticker.closed is True
     assert monitor._ticker is None
     assert monitor.status()["subscribed_symbols"] == []
-
-import asyncio
-from datetime import UTC, datetime, timedelta
-from decimal import Decimal
-
-from app.services.zerodha_paper_monitor import (
-    ZerodhaPaperMonitor,
-    extract_broker_timestamp,
-    is_newer_tick,
-)
-
 
 def test_accepts_first_tick():
     incoming = datetime.now(UTC)
