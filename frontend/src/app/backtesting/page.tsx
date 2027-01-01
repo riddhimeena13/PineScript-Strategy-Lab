@@ -85,7 +85,7 @@ export default function BacktestingPage() {
     setError("");
     setInstruments([]);
     if (query.length < 2) {
-      setError("Enter at least 2 characters to search NSE instruments.");
+      setError("Enter at least 2 characters to search Zerodha instruments.");
       return;
     }
     try { setInstruments(await marketDataApi.searchInstruments(query)); }
@@ -97,7 +97,7 @@ export default function BacktestingPage() {
     setLoadingQuote(true);
     setError("");
     try {
-      setQuote(await marketDataApi.quote(selectedInstrument.tradingsymbol));
+      setQuote(await marketDataApi.quote(selectedInstrument.tradingsymbol, selectedInstrument.exchange));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unable to fetch live quote.");
     } finally {
@@ -154,11 +154,11 @@ export default function BacktestingPage() {
       </header>
       <div className="mx-auto max-w-7xl space-y-5 p-5 md:p-8">
         <div className="rounded-xl border border-amber-400/20 bg-amber-400/5 p-4 text-sm leading-6 text-amber-100/80">
-          <strong className="text-amber-200">Engine v1 · EMA crossover</strong><br/>
-          Pine mode executes only the documented supported Pine subset in a paper simulator. Legacy EMA mode is available when Pine mode is disabled. Sample candles are illustrative only.
+          <strong className="text-amber-200">Engine v2 · GOLD WAVE PRO v3.0 + EMA subset</strong><br/>
+          Pine mode supports the documented GOLD WAVE PRO v3.0 indicator and legacy EMA subset in a paper simulator. For GOLD, select an MCX GOLD futures contract (not NSE gold-company shares). VWAP requires non-zero historical volume. Sample candles are illustrative only.
         </div>
         <section className="rounded-2xl border border-white/10 bg-[#111827] p-5">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-semibold">Zerodha historical data</h2><p className="mt-1 text-xs text-slate-500">Search NSE symbols automatically; no instrument token entry needed.</p></div><span className="text-xs text-slate-500">Read-only market data</span></div>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-semibold">Zerodha historical data</h2><p className="mt-1 text-xs text-slate-500">Search NSE shares and MCX commodity futures automatically; no instrument token entry needed.</p></div><span className="text-xs text-slate-500">Read-only market data</span></div>
           <div className="grid gap-3 md:grid-cols-[1fr_auto]"><input value={symbolQuery} onChange={e=>setSymbolQuery(e.target.value)} onKeyDown={e=>{if(e.key==="Enter") void searchSymbols();}} placeholder="Search symbol or company, e.g. RELIANCE" className="rounded-lg border border-white/10 bg-[#090d16] px-3 py-2.5 text-sm outline-none focus:border-blue-400/50"/><button onClick={searchSymbols} className="rounded-lg border border-blue-400/30 px-4 py-2 text-sm text-blue-200 hover:bg-blue-400/10">Search instruments</button></div>
           {instruments.length>0 && <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{instruments.map(item=><button key={item.instrument_token} onClick={()=>{setSelectedInstrument(item);setInstruments([]);}} className={"rounded-lg border p-3 text-left "+(selectedInstrument?.instrument_token===item.instrument_token?"border-blue-400/50 bg-blue-400/10":"border-white/10 bg-[#090d16] hover:border-white/20")}><span className="block text-sm font-semibold">{item.tradingsymbol}</span><span className="mt-1 block text-xs text-slate-500">{item.name} · {item.exchange}</span></button>)}</div>}
           {selectedInstrument && <div className="mt-3 rounded-lg border border-emerald-400/20 bg-emerald-400/5 p-3"><div className="flex flex-wrap items-center justify-between gap-3 text-xs text-emerald-200"><span>Selected: {selectedInstrument.tradingsymbol} · Token resolved automatically</span><div className="flex gap-3"><button onClick={()=>void loadQuote()} disabled={loadingQuote} className="font-semibold underline disabled:opacity-50">{loadingQuote ? "Fetching quote…" : "Fetch live quote"}</button><button onClick={()=>{setSelectedInstrument(null);setQuote(null);}} className="underline">Clear</button></div></div>{quote && <div className="mt-3 grid grid-cols-2 gap-2 border-t border-emerald-400/10 pt-3 sm:grid-cols-4"><div><p className="text-[10px] text-slate-500">Last price</p><p className="mt-1 text-lg font-semibold text-slate-100">₹{quote.last_price.toFixed(2)}</p></div><div><p className="text-[10px] text-slate-500">Day high / low</p><p className="mt-1 text-sm text-slate-100">{quote.ohlc.high?.toFixed(2) ?? "—"} / {quote.ohlc.low?.toFixed(2) ?? "—"}</p></div><div><p className="text-[10px] text-slate-500">Volume</p><p className="mt-1 text-sm text-slate-100">{quote.volume.toLocaleString("en-IN")}</p></div><div><p className="text-[10px] text-slate-500">Last trade time</p><p className="mt-1 text-xs text-slate-100">{quote.last_trade_time ?? "Not supplied"}</p></div></div>}</div>}
@@ -172,12 +172,12 @@ export default function BacktestingPage() {
           </div>
           <div className="mb-3 flex flex-wrap items-center gap-3"><label className="text-xs text-slate-400">Saved strategy<select value={selectedStrategyId} onChange={e=>void loadSavedStrategy(e.target.value)} disabled={loadingStrategy} className="ml-2 rounded-lg border border-white/10 bg-[#090d16] px-3 py-2 text-sm text-slate-200"><option value="">Use editor source</option>{savedStrategies.map(item=><option key={item.id} value={item.id}>{item.name} · {item.status}</option>)}</select></label>{loadingStrategy && <span className="text-xs text-blue-300">Loading latest version…</span>}</div>
           <textarea value={pineSource} onChange={e=>setPineSource(e.target.value)} spellCheck={false} disabled={!usePineRuntime} className="min-h-[230px] w-full rounded-xl border border-white/10 bg-[#090d16] p-4 font-mono text-xs leading-6 text-slate-200 outline-none focus:border-blue-400/50 disabled:opacity-40"/>
-          <p className="mt-2 text-xs text-slate-500">Supported: strategy(), two ta.ema(close, length) variables, crossover/crossunder signals, strategy.entry long and strategy.close. Other Pine syntax returns a validation error.</p>
+          <p className="mt-2 text-xs text-slate-500">Supported Pine subset: GOLD WAVE PRO v3.0 indicator() with EMA, Wilder RSI/ATR, DMI/ADX, session VWAP and ATR-based SL/T1/T2; visual plots, dashboard and alerts are ignored. Legacy two-EMA strategy subset remains available when Pine mode is disabled.</p>
         </section>
         <section className="grid gap-5 xl:grid-cols-[1.4fr_.8fr]">
           <article className="rounded-2xl border border-white/10 bg-[#111827] p-5">
             <div className="mb-3 flex items-center justify-between"><h2 className="font-semibold">Historical candle data</h2><span className="text-xs text-slate-500">JSON · OHLC</span></div>
-            <p className="mb-3 text-xs leading-5 text-slate-500">Paste an array of candles with timestamp, open, high, low and close. Timestamps must be strictly increasing. Legacy EMA mode needs at least 3 candles. Pine mode also needs at least the longest EMA length plus 2 candles (23 for the default 9/21 strategy).</p>
+            <p className="mb-3 text-xs leading-5 text-slate-500">Paste an array of candles with timestamp, open, high, low and close. Timestamps must be strictly increasing. Legacy EMA mode needs at least 3 candles. GOLD WAVE mode needs at least 3× its longest indicator length (150 candles for default settings) and valid non-zero volume when VWAP is enabled.</p>
             <textarea value={raw} onChange={e=>setRaw(e.target.value)} spellCheck={false} className="min-h-[330px] w-full resize-y rounded-xl border border-white/10 bg-[#090d16] p-4 font-mono text-xs leading-6 text-slate-200 outline-none focus:border-blue-400/50"/>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><span className="text-xs text-slate-500">Sample candles are illustrative only; use Zerodha historical data for market-based testing.</span><button onClick={run} disabled={running} className="inline-flex items-center gap-2 rounded-lg bg-blue-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-400 disabled:opacity-50"><Play size={15}/>{running ? "Running..." : "Run backtest"}</button></div>
           </article>
@@ -193,7 +193,7 @@ export default function BacktestingPage() {
                 {label:"Initial capital ₹",value:capital,set:setCapital,min:1},
               ].map(field=><label key={field.label} className="block"><span className="mb-2 block text-xs text-slate-400">{field.label}</span><input type="number" min={field.min} value={field.value} onChange={e=>field.set(Number(e.target.value))} className="w-full rounded-lg border border-white/10 bg-[#090d16] px-3 py-2.5 text-sm outline-none focus:border-blue-400/50"/></label>)}
             </div>
-            <div className="mt-5 rounded-xl border border-white/5 bg-[#0c1220] p-3 text-xs leading-5 text-slate-500">Execution model: Pine subset signals with next-candle-open fills, percentage stop/target and end-of-data close. If Pine mode is off, the legacy EMA crossover simulator runs. Brokerage, taxes, slippage and market impact are not included.</div>
+            <div className="mt-5 rounded-xl border border-white/5 bg-[#0c1220] p-3 text-xs leading-5 text-slate-500">Execution model: GOLD WAVE signals enter at the signal candle close; SL/T1/T2 checks begin on the next candle, with SL priority and T2 before T1. T1 is a terminal exit, matching the supplied indicator. Brokerage, taxes, slippage and market impact are not included. Legacy EMA mode uses its separate next-candle-open model.</div>
           </article>
         </section>
         {error && <div role="alert" className="flex items-center gap-2 rounded-xl border border-rose-400/20 bg-rose-400/5 p-4 text-sm text-rose-200"><CircleAlert size={16}/>{error}</div>}
