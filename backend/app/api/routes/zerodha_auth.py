@@ -1,0 +1,108 @@
+from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import RedirectResponse
+from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.concurrency import run_in_threadpool
+
+from app.core.config import get_settings
+from app.db.session import get_db
+from app.services.zerodha_auth import (
+    clear_session,
+    create_login_url,
+    load_session,
+    save_session,
+    verify_oauth_state,
+)
+
+router = APIRouter(prefix="/zerodha", tags=["zerodha-auth"])
+
+
+@router.get("/login")
+async def login():
+    return RedirectResponse(create_login_url(), status_code=302)
+
+
+@router.get("/callback")
+async def callback(
+    request_token: str = Query(min_length=1),
+    state: str = Query(min_length=1),
+    status: str = Query(default="success"),
+    session: AsyncSession = Depends(get_db),  # noqa: B008
+):
+    verify_oauth_state(state)
+    if status.lower() != "success":
+        raise HTTPException(status_code=400, detail="Zerodha login was not completed.")
+    settings = get_settings()
+    if not settings.zerodha_api_key or not settings.zerodha_api_secret:
+        raise HTTPException(status_code=503, detail="Zerodha API credentials are not configured.")
+    from kiteconnect import KiteConnect
+
+    def exchange_token():
+        kite = KiteConnect(api_key=settings.zerodha_api_key)
+        return kite.generate_session(request_token, api_secret=settings.zerodha_api_secret)
+
+    token_data = await run_in_threadpool(exchange_token)
+    await save_session(session, token_data)
+    frontend = settings.frontend_url.rstrip("/")
+    return RedirectResponse(f"{frontend}/settings/zerodha?connected=1", status_code=303)
+
+
+@router.get("/status")
+async def connection_status(session: AsyncSession = Depends(get_db)):  # noqa: B008
+    settings = get_settings()
+    configured = bool(
+        settings.zerodha_api_key
+        and settings.zerodha_api_secret
+        and settings.zerodha_redirect_url
+        and settings.zerodha_token_encryption_key
+        and settings.zerodha_oauth_state_secret
+    )
+    if not configured:
+        return {"configured": False, "connected": False, "refresh_supported": False,
+                "message": "Complete backend Zerodha configuration first."}
+    token_data = await load_session(session)
+    if not token_data:
+        return {"configured": True, "connected": False, "refresh_supported": False,
+                "message": "Connect your Zerodha account to continue."}
+    from kiteconnect import KiteConnect
+
+    def check_profile():
+        kite = KiteConnect(api_key=settings.zerodha_api_key)
+        kite.set_access_token(token_data["access_token"])
+        return kite.profile()
+
+    try:
+        profile = await run_in_threadpool(check_profile)
+        return {"configured": True, "connected": True,
+                "refresh_supported": bool(token_data.get("refresh_token")),
+                "user_id": profile.get("user_id"), "login_time": token_data.get("login_time"),
+                "message": "Zerodha session is active."}
+    except Exception:
+        return {"configured": True, "connected": False,
+                "refresh_supported": bool(token_data.get("refresh_token")),
+                "message": "Zerodha session expired or unavailable. Login again."}
+
+
+@router.post("/refresh")
+async def refresh_session(session: AsyncSession = Depends(get_db)):  # noqa: B008
+    settings = get_settings()
+    token_data = await load_session(session)
+    if not token_data:
+        raise HTTPException(status_code=409, detail="No saved Zerodha session. Login first.")
+    refresh_token = token_data.get("refresh_token")
+    if not refresh_token:
+        raise HTTPException(status_code=409, detail="This Zerodha app did not receive a refresh token. Daily Kite login is required.")
+    from kiteconnect import KiteConnect
+
+    def renew():
+        kite = KiteConnect(api_key=settings.zerodha_api_key)
+        return kite.renew_access_token(refresh_token, settings.zerodha_api_secret)
+
+    renewed = await run_in_threadpool(renew)
+    await save_session(session, renewed)
+    return {"connected": True, "message": "Zerodha session refreshed."}
+
+
+@router.delete("/session")
+async def disconnect(session: AsyncSession = Depends(get_db)):  # noqa: B008
+    await clear_session(session)
+    return {"connected": False, "message": "Saved Zerodha session removed."}
