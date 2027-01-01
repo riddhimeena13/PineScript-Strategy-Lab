@@ -125,7 +125,7 @@ async def get_active_access_token(session: AsyncSession) -> str | None:
 
     login_time = token_data.get("login_time", "")
     try:
-        logged_in_at = datetime.fromisoformat(login_time.replace("Z", "+00:00"))
+        logged_in_at = datetime.fromisoformat(login_time)
         if logged_in_at.tzinfo is None:
             logged_in_at = logged_in_at.replace(tzinfo=IST)
         expired_day = logged_in_at.astimezone(IST).date() < datetime.now(IST).date()
