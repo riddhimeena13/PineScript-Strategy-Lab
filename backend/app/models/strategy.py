@@ -16,7 +16,7 @@ class Strategy(Base):
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String(30), nullable=False, default="draft")
     current_version_id: Mapped[UUID | None] = mapped_column(
-        PG_UUID(as_uuid=True), ForeignKey("strategy_versions.id", use_alter=True, name="fk_strategies_current_version"), nullable=True
+        PG_UUID(as_uuid=True),\n        ForeignKey(\n            "strategy_versions.id",\n            use_alter=True,\n            name="fk_strategies_current_version",\n        ),\n        nullable=True,
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
@@ -27,7 +27,7 @@ class Strategy(Base):
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     versions: Mapped[list["StrategyVersion"]] = relationship(
-        back_populates="strategy", foreign_keys="StrategyVersion.strategy_id", cascade="all, delete-orphan", order_by="StrategyVersion.version_number"
+        back_populates="strategy",\n        foreign_keys="StrategyVersion.strategy_id",\n        cascade="all, delete-orphan",\n        order_by="StrategyVersion.version_number",
     )
 
 
