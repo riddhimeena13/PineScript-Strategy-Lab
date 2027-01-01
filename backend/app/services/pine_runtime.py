@@ -222,8 +222,12 @@ def _gold_wave(payload: PineBacktestRequest) -> PineBacktestResponse:
     ef, es, et = _ema(c, fast_len), _ema(c, slow_len), _ema(c, trend_len)
     rsi, atr = _rsi(c, rsi_len), _atr(h, l, c, atr_len)
     _pdi, _mdi, adx = _dmi(h, l, c, adx_len, adx_smooth)
-    vwaps, pv_sum, vol_sum = [], 0.0, 0.0
+    vwaps, pv_sum, vol_sum, session_day = [], 0.0, 0.0, None
     for candle in candles:
+        # Pine ta.vwap(hlc3) resets at each trading session/date.
+        day = candle.timestamp[:10]
+        if day != session_day:
+            pv_sum, vol_sum, session_day = 0.0, 0.0, day
         vol = float(candle.volume or 0)
         pv_sum += ((candle.high + candle.low + candle.close) / 3) * vol
         vol_sum += vol
