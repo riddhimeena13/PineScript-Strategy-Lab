@@ -56,3 +56,9 @@ def test_stop_loss_and_take_profit_settings_are_applied():
     assert all(trade.exit_reason in {
         "stop_loss", "take_profit", "pine_close_signal", "end_of_data"
     } for trade in result.trades)
+
+
+def test_extra_unconditional_order_calls_are_rejected():
+    source = SOURCE + 'strategy.entry("Unexpected", strategy.short)\\n'
+    with pytest.raises(PineSubsetError, match="Supported subset requires"):
+        execute_pine_subset(request(source))
