@@ -38,11 +38,14 @@ def execute_pine_subset(payload: PineBacktestRequest) -> PineBacktestResponse:
     cleaned = "\n".join(line.split("//", 1)[0] for line in source.splitlines())
     assignments, crosses = EMA.findall(cleaned), CROSS.findall(cleaned)
     entries, exits = ENTRY.findall(cleaned), CLOSE.findall(cleaned)
+    entry_calls = re.findall(r"\\bstrategy\\s*\\.\\s*entry\\s*\\(", cleaned)
+    close_calls = re.findall(r"\\bstrategy\\s*\\.\\s*close\\s*\\(", cleaned)
     if not re.search(r"^\s*//@version=6\s*$", source, re.MULTILINE):
         raise PineSubsetError("Only Pine Script v6 source is supported.")
     if not re.search(r"\bstrategy\s*\(", cleaned):
         raise PineSubsetError("Pine runtime requires a strategy() declaration.")
-    if len(assignments) != 2 or len(crosses) != 2 or len(entries) != 1 or len(exits) != 1:
+    if (len(assignments) != 2 or len(crosses) != 2 or len(entries) != 1 or len(exits) != 1
+            or len(entry_calls) != 1 or len(close_calls) != 1):
         raise PineSubsetError(
             "Supported subset requires two EMA assignments, one crossover, one crossunder, "
             "one conditional long entry, and one conditional close."
