@@ -2,6 +2,8 @@ from fastapi import APIRouter, HTTPException
 
 from app.schemas.backtest import BacktestRequest, BacktestResponse
 from app.services.backtest_engine import run_backtest
+from app.schemas.pine_runtime import PineBacktestRequest, PineBacktestResponse
+from app.services.pine_runtime import PineSubsetError, execute_pine_subset
 
 router = APIRouter(prefix="/backtest", tags=["backtesting"])
 
