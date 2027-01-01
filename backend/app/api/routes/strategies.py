@@ -55,6 +55,21 @@ async def get_strategy_detail(
     return {**strategy.__dict__, "latest_version": latest}
 
 
+@router.get("/{strategy_id}/versions", response_model=list[StrategyVersionRead])
+async def get_strategy_versions(
+    strategy_id: UUID, session: AsyncSession = Depends(get_db)
+) -> list[StrategyVersion]:
+    strategy = await get_strategy(session, strategy_id)
+    if strategy is None:
+        raise HTTPException(status_code=404, detail="Strategy not found")
+    result = await session.scalars(
+        select(StrategyVersion)
+        .where(StrategyVersion.strategy_id == strategy_id)
+        .order_by(StrategyVersion.version_number.desc())
+    )
+    return list(result.all())
+
+
 @router.post("/{strategy_id}/versions", response_model=StrategyVersionRead, status_code=201)
 async def post_strategy_version(
     strategy_id: UUID,
