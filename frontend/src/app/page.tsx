@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   Activity, BarChart3, BookOpen, Cable, ChartNoAxesCombined, ChevronRight,
   CircleHelp, Code2, LayoutDashboard, Radio, ScanSearch, Settings2, ShieldCheck, Wallet,
