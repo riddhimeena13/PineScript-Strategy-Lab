@@ -18,18 +18,19 @@ const navigation = [
   { label: "Global Settings", icon: Settings2 },
 ];
 const cards = [
-  { label: "Total Strategies", value: "—", note: "Strategy module not connected", icon: Code2 },
-  { label: "Active Paper Sessions", value: "0", note: "No sessions running", icon: Activity },
-  { label: "Open Paper Positions", value: "0", note: "No virtual positions", icon: Wallet },
-  { label: "Today's Paper P&L", value: "—", note: "No executed paper trades", icon: ChartNoAxesCombined },
+  { label: "Strategy Management", value: "Ready", note: "Create and version strategies", icon: Code2 },
+  { label: "Pine Source Validation", value: "Ready", note: "Supported syntax checks", icon: ShieldCheck },
+  { label: "Backtesting", value: "Ready", note: "EMA and supported Pine subset", icon: ChartNoAxesCombined },
+  { label: "Zerodha Data", value: "Setup", note: "Requires local Kite credentials", icon: Cable },
 ];
 const readiness = [
-  ["Frontend application shell", "Foundation added"],
-  ["Backend API foundation", "Foundation added"],
-  ["Database migrations", "Planned"],
-  ["Pine Script compiler", "Planned"],
-  ["Zerodha market data", "Planned"],
-  ["Backtesting and paper engines", "Planned"],
+  ["Strategy CRUD and immutable versions", "Implemented"],
+  ["Monaco Pine editor and source validation", "Implemented"],
+  ["EMA and supported Pine-subset backtests", "Implemented"],
+  ["Zerodha OAuth and encrypted session storage", "Implemented"],
+  ["Zerodha historical market-data access", "Credential required"],
+  ["Live streaming and full paper execution", "Planned"],
+  ["Scanner and analytics workflows", "Planned"],
 ];
 
 export default function DashboardPage() {
@@ -50,38 +51,38 @@ export default function DashboardPage() {
         </nav>
         <div className="mt-8 rounded-xl border border-emerald-400/15 bg-emerald-400/5 p-3">
           <div className="flex items-center gap-2 text-xs font-medium text-emerald-300"><ShieldCheck size={15} /> Paper-only safety</div>
-          <p className="mt-2 text-xs leading-5 text-slate-400">Real broker orders are not available in this application.</p>
+          <p className="mt-2 text-xs leading-5 text-slate-400">Real broker order placement is not implemented. Backtests and research remain separate from live trading.</p>
         </div>
       </aside>
       <section className="min-w-0 flex-1 p-5 md:p-8">
         <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
-          <div><p className="text-xs text-slate-500">WORKSPACE / OVERVIEW</p><h1 className="mt-2 text-2xl font-semibold tracking-tight md:text-3xl">Dashboard</h1><p className="mt-1 text-sm text-slate-400">Your strategy research workspace at a glance.</p></div>
-          <div className="rounded-full border border-amber-400/20 bg-amber-400/10 px-3 py-2 text-xs text-amber-200">Foundation mode · Engines not active</div>
+          <div><p className="text-xs text-slate-500">WORKSPACE / OVERVIEW</p><h1 className="mt-2 text-2xl font-semibold tracking-tight md:text-3xl">Dashboard</h1><p className="mt-1 text-sm text-slate-400">Strategy research, Pine validation and historical backtesting.</p></div>
+          <div className="rounded-full border border-amber-400/20 bg-amber-400/10 px-3 py-2 text-xs text-amber-200">Local development · Integration testing</div>
         </header>
         <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {cards.map(({ label, value, note, icon: Icon }) => (
             <article key={label} className="rounded-2xl border border-white/10 bg-[#111827]/90 p-5">
               <div className="flex items-center justify-between text-slate-400"><span className="text-sm">{label}</span><Icon size={18} /></div>
-              <p className="mt-5 text-3xl font-semibold tabular-nums">{value}</p><p className="mt-2 text-xs text-slate-500">{note}</p>
+              <p className="mt-5 text-2xl font-semibold tabular-nums">{value}</p><p className="mt-2 text-xs text-slate-500">{note}</p>
             </article>
           ))}
         </div>
         <div className="grid gap-4 xl:grid-cols-[1.5fr_1fr]">
           <article className="rounded-2xl border border-white/10 bg-[#111827]/80 p-5">
-            <div className="flex items-center justify-between"><div><h2 className="font-semibold">Workspace readiness</h2><p className="mt-1 text-xs text-slate-500">Phase 1 foundation checklist</p></div><CircleHelp size={18} className="text-slate-500" /></div>
+            <div className="flex items-center justify-between"><div><h2 className="font-semibold">Implementation status</h2><p className="mt-1 text-xs text-slate-500">Current repository capabilities</p></div><CircleHelp size={18} className="text-slate-500" /></div>
             <div className="mt-6 space-y-4">
-              {readiness.map(([name, status]) => <div key={name} className="flex items-center justify-between gap-3 border-b border-white/5 pb-3 last:border-0"><span className="text-sm text-slate-300">{name}</span><span className={`rounded-full px-2.5 py-1 text-[10px] ${status === "Foundation added" ? "bg-emerald-400/10 text-emerald-300" : "bg-slate-700/50 text-slate-400"}`}>{status}</span></div>)}
+              {readiness.map(([name, status]) => <div key={name} className="flex items-center justify-between gap-3 border-b border-white/5 pb-3 last:border-0"><span className="text-sm text-slate-300">{name}</span><span className={`rounded-full px-2.5 py-1 text-[10px] ${status === "Implemented" ? "bg-emerald-400/10 text-emerald-300" : status === "Credential required" ? "bg-amber-400/10 text-amber-200" : "bg-slate-700/50 text-slate-400"}`}>{status}</span></div>)}
             </div>
           </article>
           <article className="rounded-2xl border border-white/10 bg-[#111827]/80 p-5">
             <h2 className="font-semibold">System configuration</h2><p className="mt-1 text-xs text-slate-500">Approved project defaults</p>
             <dl className="mt-6 space-y-4 text-sm">
-              { [["Broker","Zerodha only"],["Market","NSE Equity"],["Default Universe","NIFTY 50"],["Timeframe","5 Minutes"],["Execution","Paper only"],["Timezone","Asia/Kolkata"]].map(([key,value]) => <div key={key} className="flex justify-between gap-3"><dt className="text-slate-500">{key}</dt><dd className="text-right text-slate-200">{value}</dd></div>)}
+              { [["Broker","Zerodha only"],["Market scope","NSE cash equity"],["Pine support","Documented subset"],["Backtesting","Historical / sample candles"],["Execution","Paper-only research"],["Timezone","Asia/Kolkata"]].map(([key,value]) => <div key={key} className="flex justify-between gap-3"><dt className="text-slate-500">{key}</dt><dd className="text-right text-slate-200">{value}</dd></div>)}
             </dl>
-            <div className="mt-6 rounded-xl border border-blue-400/15 bg-blue-400/5 p-3 text-xs leading-5 text-blue-100/80">Market metrics remain blank until verified data providers and trading engines are implemented.</div>
+            <div className="mt-6 rounded-xl border border-blue-400/15 bg-blue-400/5 p-3 text-xs leading-5 text-blue-100/80">Connect Zerodha from the connection page after configuring backend credentials. CI cannot verify a real broker session.</div>
           </article>
         </div>
-        <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600"><span>PineScript Strategy Lab · Phase 1</span><span>Research and paper simulation only</span></footer>
+        <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600"><span>PineScript Strategy Lab · Local-first development</span><span>Research and paper simulation only</span></footer>
       </section>
     </main>
   );
