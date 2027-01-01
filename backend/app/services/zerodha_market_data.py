@@ -53,14 +53,14 @@ class ZerodhaMarketData:
             return []
 
         exchange = exchange.strip().upper()
-        if exchange not in {"NSE", "BSE", "MCX", "ALL"}:
-            raise ValueError("Supported exchanges are NSE, BSE, MCX and ALL.")
+        if exchange not in {"NSE", "BSE", "NFO", "BFO", "MCX", "ALL"}:
+            raise ValueError("Supported exchanges are NSE, BSE, NFO, BFO, MCX and ALL.")
 
-        exchanges = ("NSE", "BSE", "MCX") if exchange == "ALL" else (exchange,)
+        exchanges = ("NSE", "BSE", "NFO", "BFO", "MCX") if exchange == "ALL" else (exchange,)
         aliases = {
-            "NIFTY50": ("NIFTY 50",),
-            "BANKNIFTY": ("NIFTY BANK", "BANK NIFTY"),
-            "NIFTYBANK": ("NIFTY BANK", "BANK NIFTY"),
+            "NIFTY50": ("NIFTY 50", "NIFTY"),
+            "BANKNIFTY": ("NIFTY BANK", "BANK NIFTY", "BANKNIFTY"),
+            "NIFTYBANK": ("NIFTY BANK", "BANK NIFTY", "BANKNIFTY"),
             "SENSEX": ("SENSEX",),
         }
         alias_terms = tuple(
@@ -73,10 +73,16 @@ class ZerodhaMarketData:
                 segment = str(item.get("segment") or "").upper()
                 instrument_type = str(item.get("instrument_type") or "").upper()
                 is_index = segment == "INDICES" or instrument_type == "INDEX"
+                expiry = item.get("expiry")
                 if market in {"NSE", "BSE"}:
                     supported = is_index or (segment == market and instrument_type == "EQ")
+                elif market in {"NFO", "BFO"}:
+                    supported = segment.startswith(market) and instrument_type == "FUT"
+                    if expiry and hasattr(expiry, "date"):
+                        supported = supported and expiry.date() >= today
+                    elif isinstance(expiry, date):
+                        supported = supported and expiry >= today
                 else:
-                    expiry = item.get("expiry")
                     supported = segment.startswith("MCX") and instrument_type == "FUT"
                     if expiry and hasattr(expiry, "date"):
                         supported = supported and expiry.date() >= today
@@ -107,6 +113,7 @@ class ZerodhaMarketData:
         matches.sort(key=lambda item: (
             item["tradingsymbol"].upper() != needle,
             item["instrument_type"] != "INDEX" if normalized in {"NIFTY50", "BANKNIFTY", "NIFTYBANK", "SENSEX"} else False,
+            item["exchange"] not in {"NFO", "BFO"} if normalized in {"NIFTY50", "BANKNIFTY", "NIFTYBANK", "SENSEX"} else False,
             item["exchange"] != "MCX" if normalized in {"GOLD", "SILVER", "CRUDEOIL", "NATURALGAS"} else False,
             item["expiry"] or "9999-12-31",
             item["tradingsymbol"],
@@ -122,8 +129,8 @@ class ZerodhaMarketData:
         """Return one read-only quote snapshot for a selected instrument."""
         symbol = tradingsymbol.strip().upper()
         exchange = exchange.strip().upper()
-        if exchange not in {"NSE", "BSE", "MCX"}:
-            raise ValueError("Only NSE, BSE and MCX quotes are enabled.")
+        if exchange not in {"NSE", "BSE", "NFO", "BFO", "MCX"}:
+            raise ValueError("Only NSE, BSE, NFO, BFO and MCX quotes are enabled.")
         if not re.fullmatch(r"[A-Z0-9& _-]{1,30}", symbol):
             raise ValueError(f"Invalid {exchange} trading symbol.")
         key = f"{exchange}:{symbol}"
