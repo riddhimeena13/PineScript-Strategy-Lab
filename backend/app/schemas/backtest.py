@@ -7,6 +7,7 @@ class Candle(BaseModel):
     high: float = Field(gt=0)
     low: float = Field(gt=0)
     close: float = Field(gt=0)
+    volume: float | None = Field(default=None, ge=0)
 
     @model_validator(mode="after")
     def validate_ohlc(self):
