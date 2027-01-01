@@ -96,9 +96,9 @@ def _is_gold_wave(source: str) -> bool:
 def _legacy(payload: PineBacktestRequest) -> PineBacktestResponse:
     source = payload.pine_source
     cleaned = "\n".join(line.split("//", 1)[0] for line in source.splitlines())
-    ema = re.findall(r"^(\w+)\s*=\s*ta\.ema\(close,\s*(\d+)\)\s*$", cleaned, re.M)
-    cross = re.findall(r"^(\w+)\s*=\s*ta\.(crossover|crossunder)\((\w+),\s*(\w+)\)\s*$", cleaned, re.M)
-    if not re.search(r"^\s*//@version=6\s*$", source, re.M):
+    ema = re.findall(r"^(\w+)\s*=\s*ta\.ema\(close,\s*(\d+)\)\s*$", cleaned, re.MULTILINE)
+    cross = re.findall(r"^(\w+)\s*=\s*ta\.(crossover|crossunder)\((\w+),\s*(\w+)\)\s*$", cleaned, re.MULTILINE)
+    if not re.search(r"^\s*//@version=6\s*$", source, re.MULTILINE):
         raise PineSubsetError("Only Pine Script v6 source is supported.")
     if not re.search(r"\bstrategy\s*\(", cleaned) or len(ema) != 2 or len(cross) != 2:
         raise PineSubsetError("Unsupported Pine source. Use GOLD WAVE PRO v3.0 or the supported two-EMA strategy subset.")
@@ -194,7 +194,7 @@ def _simulate(payload, signal_map, stop_map, t1_map, t2_map, runtime, features):
 
 def _gold_wave(payload: PineBacktestRequest) -> PineBacktestResponse:
     src, candles = payload.pine_source, payload.candles
-    if not re.search(r"^\s*//@version=6\s*$", src, re.M) or not re.search(r"\bindicator\s*\(", src):
+    if not re.search(r"^\s*//@version=6\s*$", src, re.MULTILINE) or not re.search(r"\bindicator\s*\(", src):
         raise PineSubsetError("GOLD WAVE requires its Pine Script v6 indicator declaration.")
     # Read only the named input defaults from the supplied GOLD WAVE source.
     fast_len = _input_value(src, "EMA Fast", 9, int)
@@ -218,10 +218,10 @@ def _gold_wave(payload: PineBacktestRequest) -> PineBacktestResponse:
         raise PineSubsetError(f"Not enough candles. GOLD WAVE needs at least {max(periods) * 3} candles for indicator warm-up.")
     if use_vwap and any(c.volume is None for c in candles):
         raise PineSubsetError("VWAP filter is enabled, but candle volume is missing. Fetch Zerodha historical candles with volume.")
-    o, h, l, c = ([getattr(x, field) for x in candles] for field in ("open", "high", "low", "close"))
+    h, l, c = ([getattr(x, field) for x in candles] for field in ("high", "low", "close"))
     ef, es, et = _ema(c, fast_len), _ema(c, slow_len), _ema(c, trend_len)
     rsi, atr = _rsi(c, rsi_len), _atr(h, l, c, atr_len)
-    pdi, mdi, adx = _dmi(h, l, c, adx_len, adx_smooth)
+    _pdi, _mdi, adx = _dmi(h, l, c, adx_len, adx_smooth)
     vwaps, pv_sum, vol_sum = [], 0.0, 0.0
     for candle in candles:
         vol = float(candle.volume or 0)
