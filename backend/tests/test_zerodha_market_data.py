@@ -114,6 +114,8 @@ def test_search_all_includes_active_mcx_gold_futures(monkeypatch):
                     "lot_size": 100,
                     "expiry": date(2027, 2, 5),
                 }]
+            if exchange in {"NFO", "BFO"}:
+                return []
             assert exchange == "BSE"
             return [{
                 "instrument_token": 999,
