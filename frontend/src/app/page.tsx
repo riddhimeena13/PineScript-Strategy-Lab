@@ -10,7 +10,7 @@ const navigation = [
   { label: "Dashboard", icon: LayoutDashboard, active: true },
   { label: "My Strategies", icon: BookOpen, href: "/strategies" },
   { label: "Pine Editor", icon: Code2, href: "/strategies" },
-  { label: "Backtesting Lab", icon: ChartNoAxesCombined },
+  { label: "Backtesting Lab", icon: ChartNoAxesCombined, href: "/backtesting" },
   { label: "Live Paper Trading", icon: Radio },
   { label: "Stock Scanner", icon: ScanSearch },
   { label: "Analytics", icon: BarChart3 },
