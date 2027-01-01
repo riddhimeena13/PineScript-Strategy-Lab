@@ -3,8 +3,8 @@ import re
 from app.schemas.compiler import CompileResponse, Diagnostic
 
 
-_VERSION = re.compile(r"^\s*//\s*@version=(\d+)\s*$", re.MULTILINE)
-_DECLARATION = re.compile(r"\b(indicator|strategy|library)\s*\(")
+_VERSION = re.compile(r"^\\s*//\\s*@version=(\\d+)\\s*$", re.MULTILINE)
+_DECLARATION = re.compile(r"\\b(indicator|strategy|library)\\s*\\(")
 
 
 def validate_pine_source(source: str) -> CompileResponse:
@@ -22,7 +22,7 @@ def validate_pine_source(source: str) -> CompileResponse:
         diagnostics.append(Diagnostic(
             severity="error", code="PINE002",
             message=f"Pine Script version {language_version} is not supported; use version 6.",
-            line=source[:version_match.start()].count("\n") + 1,
+            line=source[:version_match.start()].count("\\n") + 1,
             column=1,
         ))
 
@@ -35,42 +35,47 @@ def validate_pine_source(source: str) -> CompileResponse:
             line=1, column=1,
         ))
 
-    # Check delimiters while ignoring comments and quoted strings.
     pairs = {")": "(", "]": "[", "}": "{"}
     stack: list[tuple[str, int, int]] = []
     quote: str | None = None
     escaped = False
     line = column = 1
     in_comment = False
-    for char in source:
-        if char == "\n":
+    index = 0
+    while index < len(source):
+        char = source[index]
+        next_char = source[index + 1] if index + 1 < len(source) else ""
+        if char == "\\n":
+            if quote:
+                diagnostics.append(Diagnostic(
+                    severity="error", code="PINE004",
+                    message="Unterminated string literal.", line=line, column=column,
+                ))
+                quote = None
             line += 1
             column = 1
             in_comment = False
-            if quote and not escaped:
-                diagnostics.append(Diagnostic(
-                    severity="error", code="PINE004",
-                    message="Unterminated string literal.",
-                    line=line - 1, column=column,
-                ))
-                quote = None
             escaped = False
+            index += 1
             continue
         if in_comment:
+            index += 1
             column += 1
             continue
         if quote:
             if escaped:
                 escaped = False
-            elif char == "\\":
+            elif char == "\\\\":
                 escaped = True
             elif char == quote:
                 quote = None
+            index += 1
             column += 1
             continue
-        if char == "/" and column < len(source) and source[source.find(char):source.find(char)+2] == "//":
+        if char == "/" and next_char == "/":
             in_comment = True
-            column += 1
+            index += 2
+            column += 2
             continue
         if char in ("'", '"'):
             quote = char
@@ -85,8 +90,14 @@ def validate_pine_source(source: str) -> CompileResponse:
                 ))
             else:
                 stack.pop()
+        index += 1
         column += 1
 
+    if quote:
+        diagnostics.append(Diagnostic(
+            severity="error", code="PINE004",
+            message="Unterminated string literal.", line=line, column=column,
+        ))
     for delimiter, open_line, open_column in stack:
         diagnostics.append(Diagnostic(
             severity="error", code="PINE006",
