@@ -27,6 +27,14 @@ export type BacktestCandle = { timestamp: string; open: number; high: number; lo
 export type BacktestRequest = { candles: BacktestCandle[]; fast_ema?: number; slow_ema?: number; rsi_length?: number; rsi_filter?: boolean; stop_loss_pct?: number; take_profit_pct?: number; quantity?: number; initial_capital?: number };
 export type BacktestResult = { engine: string; mode: string; total_trades: number; winning_trades: number; losing_trades: number; win_rate_pct: number; net_pnl: number; ending_capital: number; max_drawdown_pct: number; trades: { side: string; entry_time: string; exit_time: string; entry_price: number; exit_price: number; quantity: number; pnl: number; exit_reason: string }[] };
 
+export type ZerodhaInstrument = { instrument_token: number; tradingsymbol: string; name: string; exchange: string; lot_size: number };
+export type HistoricalCandleResponse = { instrument_token: number; interval: string; candles: (BacktestCandle & { volume: number })[] };
+export const marketDataApi = {
+  searchInstruments: (q: string) => request<ZerodhaInstrument[]>(`/market-data/instruments?q=${encodeURIComponent(q)}&exchange=NSE`),
+  historical: (instrument_token: number, from_date: string, to_date: string, interval: string) =>
+    request<HistoricalCandleResponse>(`/market-data/historical?instrument_token=${instrument_token}&from_date=${encodeURIComponent(from_date)}&to_date=${encodeURIComponent(to_date)}&interval=${interval}`),
+};
+
 export const backtestApi = {
   run: (payload: BacktestRequest) => request<BacktestResult>("/backtest/run", {
     method: "POST", body: JSON.stringify(payload),
