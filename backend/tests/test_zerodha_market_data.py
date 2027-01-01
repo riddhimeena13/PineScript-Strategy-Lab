@@ -36,7 +36,7 @@ def test_search_returns_nse_equity_and_resolves_token(monkeypatch):
 
 def test_historical_candles_are_normalized(monkeypatch):
     adapter = ZerodhaMarketData()
-    monkeypatch.setattr(adapter, "_client", lambda: FakeKite())
+    monkeypatch.setattr(adapter, "_client", lambda access_token=None: FakeKite())
 
     candles = adapter.historical_candles(123, "2026-12-01 09:15:00", "2026-12-01 10:00:00", "5minute")
 
