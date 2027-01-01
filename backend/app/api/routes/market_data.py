@@ -36,6 +36,28 @@ async def search_instruments(
         ) from exc
 
 
+@router.get("/quote")
+async def get_quote(
+    tradingsymbol: str = Query(min_length=1, max_length=30),
+    exchange: str = Query(default="NSE"),
+    session: AsyncSession = Depends(get_db),  # noqa: B008
+):
+    try:
+        token = await get_active_access_token(session)
+        return await run_in_threadpool(
+            zerodha_market_data.quote, tradingsymbol, exchange, token
+        )
+    except ZerodhaNotConfiguredError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(
+            status_code=502,
+            detail="Zerodha quote request failed. Verify session and market-data entitlement.",
+        ) from exc
+
+
 @router.get("/historical")
 async def get_historical_candles(
     instrument_token: int = Query(gt=0),
