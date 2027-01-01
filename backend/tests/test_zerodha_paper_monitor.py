@@ -63,9 +63,15 @@ def test_exhausted_reconnect_marks_monitor_disconnected_and_can_be_cleared():
     assert monitor._ticker is None
     assert monitor.status()["subscribed_symbols"] == []
 
+import asyncio
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 
-from app.services.zerodha_paper_monitor import is_newer_tick
+from app.services.zerodha_paper_monitor import (
+    ZerodhaPaperMonitor,
+    extract_broker_timestamp,
+    is_newer_tick,
+)
 
 
 def test_accepts_first_tick():
@@ -90,3 +96,53 @@ def test_accepts_newer_timestamp():
 
 def test_accepts_tick_without_broker_timestamp():
     assert is_newer_tick(datetime.now(UTC), None) is True
+
+
+
+def test_extracts_exchange_timestamp_before_fallback_fields():
+    exchange_time = datetime(2027, 1, 1, 10, 0, tzinfo=UTC)
+    fallback_time = datetime(2027, 1, 1, 9, 59, tzinfo=UTC)
+
+    assert extract_broker_timestamp({
+        "exchange_timestamp": exchange_time,
+        "timestamp": fallback_time,
+    }) == exchange_time
+
+
+def test_extracts_timestamp_string():
+    timestamp = "2027-01-01T10:00:00+00:00"
+    assert extract_broker_timestamp({"timestamp": timestamp}) == datetime.fromisoformat(timestamp)
+
+
+def test_missing_or_invalid_broker_timestamp_returns_none():
+    assert extract_broker_timestamp({"exchange_timestamp": None}) is None
+    assert extract_broker_timestamp({"timestamp": "not-a-date"}) is None
+
+
+def test_schedule_tick_rejects_duplicate_and_out_of_order_ticks(monkeypatch):
+    monitor = ZerodhaPaperMonitor()
+    accepted_prices = []
+
+    async def fake_apply_tick(token, price):
+        accepted_prices.append(price)
+
+    monkeypatch.setattr(monitor, "_apply_tick", fake_apply_tick)
+
+    async def exercise():
+        first = datetime(2027, 1, 1, 10, 0, tzinfo=UTC)
+        monitor._schedule_tick(738561, Decimal("100"), first)
+        monitor._schedule_tick(738561, Decimal("101"), first)
+        monitor._schedule_tick(
+            738561,
+            Decimal("99"),
+            first - timedelta(seconds=1),
+        )
+        monitor._schedule_tick(
+            738561,
+            Decimal("102"),
+            first + timedelta(seconds=1),
+        )
+        await asyncio.sleep(0)
+
+    asyncio.run(exercise())
+    assert accepted_prices == [Decimal("100"), Decimal("102")]
