@@ -27,13 +27,13 @@ router = APIRouter(prefix="/strategies", tags=["strategies"])
 
 
 @router.get("", response_model=list[StrategyRead])
-async def get_strategies(session: AsyncSession = Depends(get_db)) -> list[StrategyRead]:
+async def get_strategies(session: AsyncSession = Depends(get_db)  # noqa: B008) -> list[StrategyRead]:
     return await list_strategies(session)
 
 
 @router.post("", response_model=StrategyDetail, status_code=status.HTTP_201_CREATED)
 async def post_strategy(
-    payload: StrategyCreate, session: AsyncSession = Depends(get_db)
+    payload: StrategyCreate, session: AsyncSession = Depends(get_db)  # noqa: B008
 ) -> dict:
     strategy = await create_strategy(session, payload)
     latest = await session.scalar(
@@ -44,7 +44,7 @@ async def post_strategy(
 
 @router.get("/{strategy_id}", response_model=StrategyDetail)
 async def get_strategy_detail(
-    strategy_id: UUID, session: AsyncSession = Depends(get_db)
+    strategy_id: UUID, session: AsyncSession = Depends(get_db)  # noqa: B008
 ) -> dict:
     strategy = await get_strategy(session, strategy_id)
     if strategy is None:
@@ -57,7 +57,7 @@ async def get_strategy_detail(
 
 @router.get("/{strategy_id}/versions", response_model=list[StrategyVersionRead])
 async def get_strategy_versions(
-    strategy_id: UUID, session: AsyncSession = Depends(get_db)
+    strategy_id: UUID, session: AsyncSession = Depends(get_db)  # noqa: B008
 ) -> list[StrategyVersion]:
     strategy = await get_strategy(session, strategy_id)
     if strategy is None:
@@ -74,7 +74,7 @@ async def get_strategy_versions(
 async def post_strategy_version(
     strategy_id: UUID,
     payload: StrategyVersionCreate,
-    session: AsyncSession = Depends(get_db),
+    session: AsyncSession = Depends(get_db)  # noqa: B008,
 ) -> StrategyVersion:
     strategy = await get_strategy(session, strategy_id)
     if strategy is None:
@@ -86,7 +86,7 @@ async def post_strategy_version(
 async def put_strategy_metadata(
     strategy_id: UUID,
     payload: StrategyMetadataUpdate,
-    session: AsyncSession = Depends(get_db),
+    session: AsyncSession = Depends(get_db)  # noqa: B008,
 ) -> StrategyRead:
     strategy = await get_strategy(session, strategy_id)
     if strategy is None:
@@ -96,7 +96,7 @@ async def put_strategy_metadata(
 
 @router.delete("/{strategy_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_strategy(
-    strategy_id: UUID, session: AsyncSession = Depends(get_db)
+    strategy_id: UUID, session: AsyncSession = Depends(get_db)  # noqa: B008
 ) -> None:
     strategy = await get_strategy(session, strategy_id)
     if strategy is None:
