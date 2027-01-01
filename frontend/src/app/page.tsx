@@ -29,7 +29,8 @@ const readiness = [
   ["EMA and supported Pine-subset backtests", "Implemented"],
   ["Zerodha OAuth and encrypted session storage", "Implemented"],
   ["Zerodha historical market-data access", "Credential required"],
-  ["Persistent paper positions, SL/Target and P&L", "Implemented"],\n  ["Continuous live streaming", "Planned"],
+  ["Persistent paper positions, SL/Target and P&L", "Implemented"],
+  ["Continuous live streaming", "Planned"],
   ["Scanner and analytics workflows", "Planned"],
 ];
 
