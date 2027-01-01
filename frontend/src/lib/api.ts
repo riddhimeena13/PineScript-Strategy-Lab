@@ -30,7 +30,7 @@ export type PineBacktestResult = { runtime: string; total_trades: number; winnin
 export type BacktestResult = { engine: string; mode: string; total_trades: number; winning_trades: number; losing_trades: number; win_rate_pct: number; net_pnl: number; ending_capital: number; max_drawdown_pct: number; trades: { side: string; entry_time: string; exit_time: string; entry_price: number; exit_price: number; quantity: number; pnl: number; exit_reason: string }[] };
 
 export type ZerodhaInstrument = { instrument_token: number; tradingsymbol: string; name: string; exchange: string; lot_size: number };
-export type HistoricalCandleResponse = { instrument_token: number; interval: string; candles: (BacktestCandle & { volume: number })[] };
+export type HistoricalCandleResponse = { instrument_token: number; interval: string; candles: (BacktestCandle & { volume: number })[] };\nexport type QuoteSnapshot = { exchange: string; tradingsymbol: string; instrument_token: number; last_price: number; volume: number; last_trade_time: string | null; ohlc: { open?: number; high?: number; low?: number; close?: number } };
 export const marketDataApi = {
   searchInstruments: (q: string) => request<ZerodhaInstrument[]>(`/market-data/instruments?q=${encodeURIComponent(q)}&exchange=NSE`),
   historical: (instrument_token: number, from_date: string, to_date: string, interval: string) =>
