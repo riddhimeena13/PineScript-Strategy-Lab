@@ -1,3 +1,4 @@
+# isort: skip_file
 import re
 
 from app.schemas.compiler import CompileResponse, Diagnostic
