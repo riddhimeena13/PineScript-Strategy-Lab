@@ -1,11 +1,28 @@
 "use client";
 
-import Editor from "@monaco-editor/react";
+import Editor, { type BeforeMount } from "@monaco-editor/react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, Check, CircleAlert, Clock3, Save, ShieldCheck } from "lucide-react";
 import { StrategyDetail, strategyApi } from "@/lib/api";
+
+const configurePineLanguage: BeforeMount = (monaco) => {
+  monaco.languages.register({ id: "pine" });
+  monaco.languages.setMonarchTokensProvider("pine", {
+    tokenizer: {
+      root: [
+        [/\/\/.*$/, "comment"],
+        [/\b(strategy|indicator|if|else|for|to|by|var|true|false)\b/, "keyword"],
+        [/\b(ta|math|input|strategy)\.[a-zA-Z_][\w]*/, "type"],
+        [/\b(open|high|low|close|volume|time|bar_index)\b/, "variable.predefined"],
+        [/\b\d+(\.\d+)?\b/, "number"],
+        [/"([^"\\\\]|\\\\.)*"/, "string"],
+        [/[a-zA-Z_][\w]*/, "identifier"],
+      ],
+    },
+  });
+};
 
 export default function PineEditorPage() {
   const params = useParams<{ id: string }>();
@@ -60,7 +77,7 @@ export default function PineEditorPage() {
       {error && <div role="alert" className="mx-4 mt-3 flex items-center gap-2 rounded-lg border border-rose-400/20 bg-rose-400/10 p-3 text-sm text-rose-200"><CircleAlert size={16}/>{error}</div>}
       {message && <div role="status" className="mx-4 mt-3 flex items-center gap-2 rounded-lg border border-emerald-400/20 bg-emerald-400/10 p-3 text-sm text-emerald-200"><Check size={16}/>{message}</div>}
       <section className="grid min-h-[calc(100vh-120px)] flex-1 grid-cols-1 xl:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="min-h-[560px] border-b border-white/10 xl:border-b-0 xl:border-r"><Editor height="100%" defaultLanguage="pine" language="plaintext" theme="vs-dark" value={source} onChange={value=>setSource(value ?? "")} options={{ minimap:{enabled:false}, fontSize:14, lineNumbers:"on", wordWrap:"on", automaticLayout:true, tabSize:4, scrollBeyondLastLine:false, padding:{top:16}, smoothScrolling:true }} /></div>
+        <div className="min-h-[560px] border-b border-white/10 xl:border-b-0 xl:border-r"><Editor height="100%" defaultLanguage="pine" language="pine" beforeMount={configurePineLanguage} theme="vs-dark" value={source} onChange={value=>setSource(value ?? "")} options={{ minimap:{enabled:false}, fontSize:14, lineNumbers:"on", wordWrap:"on", automaticLayout:true, tabSize:4, scrollBeyondLastLine:false, padding:{top:16}, smoothScrolling:true }} /></div>
         <aside className="space-y-5 bg-[#0c1220] p-5"><div><h2 className="text-sm font-semibold">Strategy properties</h2><p className="mt-1 text-xs text-slate-500">Metadata is saved with the strategy.</p></div><label className="block"><span className="mb-2 block text-xs text-slate-400">Strategy name</span><input value={name} onChange={e=>setName(e.target.value)} className="w-full rounded-lg border border-white/10 bg-[#111827] px-3 py-2 text-sm outline-none focus:border-blue-400/50"/></label><label className="block"><span className="mb-2 block text-xs text-slate-400">Description</span><textarea value={description} onChange={e=>setDescription(e.target.value)} rows={4} className="w-full resize-y rounded-lg border border-white/10 bg-[#111827] px-3 py-2 text-sm outline-none focus:border-blue-400/50"/></label><div className="rounded-xl border border-white/10 bg-[#111827] p-3"><div className="flex items-center gap-2 text-xs font-medium text-slate-300"><Clock3 size={14}/> Version history</div><p className="mt-2 text-xs leading-5 text-slate-500">Current version: {strategy.latest_version?.version_number ?? "—"}</p><p className="mt-1 break-all text-[10px] text-slate-600">{strategy.latest_version?.source_hash ?? "No source hash"}</p><p className="mt-3 text-[11px] text-slate-500">Previous saved versions remain immutable. Saving source creates a new version.</p></div><div className="rounded-xl border border-amber-400/15 bg-amber-400/5 p-3 text-xs leading-5 text-amber-100/70">Compile, Backtest and Paper Test will become available after the Pine Script runtime and execution engines are implemented.</div><button onClick={save} disabled={saving} className="flex w-full items-center justify-center gap-2 rounded-lg border border-blue-400/30 bg-blue-400/10 px-3 py-2.5 text-sm text-blue-200 hover:bg-blue-400/15 disabled:opacity-50"><Save size={15}/> Save new version</button></aside>
       </section>
     </main>
