@@ -7,11 +7,12 @@ Zerodha Kite Connect is the only broker/data provider in scope. This integration
 1. Configure the backend environment variables listed in `backend/.env.example`.
 2. Register `ZERODHA_REDIRECT_URL` exactly in the Kite Developer Console. The redirect must point to `/api/zerodha/callback`.
 3. Run database migrations before starting the API.
-4. Enter the backend `ZERODHA_DASHBOARD_TOKEN` in Dashboard → Zerodha Connection to unlock controls.\n5. Click Connect with Zerodha and complete the Kite login.
+4. Enter the backend `ZERODHA_DASHBOARD_TOKEN` in Dashboard → Zerodha Connection to unlock controls.
+5. Click Connect with Zerodha and complete the Kite login.
 6. The callback exchanges the short-lived request token server-side and stores the resulting session encrypted in PostgreSQL.
 
 Endpoints:
-- `GET /api/zerodha/login` starts the official Kite login redirect.
+- `POST /api/zerodha/login` (Bearer dashboard token required) returns the official Kite login URL.
 - `GET /api/zerodha/callback` validates signed, time-limited OAuth state and exchanges the request token.
 - `GET /api/zerodha/status` checks the current Kite profile/session.
 - `POST /api/zerodha/refresh` renews the session only when Zerodha issued an eligible refresh token.
