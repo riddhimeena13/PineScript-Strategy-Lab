@@ -193,11 +193,14 @@ def test_simulated_websocket_filters_ticks_independently(monkeypatch):
         await asyncio.sleep(0.1)
 
     asyncio.run(exercise())
-    assert accepted == [
+    # Different symbols are processed independently, so their completion order
+    # is intentionally not guaranteed.
+    assert set(accepted) == {
         ("RELIANCE", Decimal(100)),
         ("RELIANCE", Decimal(102)),
         ("TCS", Decimal(200)),
-    ]
+    }
+    assert len(accepted) == 3
 
 
 def test_failed_tick_does_not_commit_broker_timestamp(monkeypatch):
