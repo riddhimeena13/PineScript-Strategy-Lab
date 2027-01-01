@@ -4,6 +4,18 @@ import { useState } from "react";
 import Link from "next/link";
 import { globalSettingsApi, type GlobalSettings } from "@/lib/api";
 
+type NumericSettingKey =
+  | "default_quantity"
+  | "default_stop_loss_pct"
+  | "default_take_profit_pct"
+  | "max_open_positions"
+  | "max_daily_trades"
+  | "max_daily_loss"
+  | "daily_profit_target"
+  | "account_capital"
+  | "risk_per_trade_pct"
+  | "max_capital_allocation";
+
 const defaults: GlobalSettings = {
   trading_mode: "PAPER",
   trading_enabled: true,
@@ -31,6 +43,9 @@ export default function GlobalSettingsPage() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const [numericDrafts, setNumericDrafts] = useState<
+    Partial<Record<NumericSettingKey, string>>
+  >({});
 
   async function unlock() {
     setBusy(true);
@@ -38,6 +53,7 @@ export default function GlobalSettingsPage() {
     try {
       const data = await globalSettingsApi.get(token);
       setSettings(data);
+      setNumericDrafts({});
       setUnlocked(true);
       setNotice("Global settings loaded from PostgreSQL.");
     } catch (err) {
@@ -49,17 +65,72 @@ export default function GlobalSettingsPage() {
   }
 
   async function save() {
-    setBusy(true);
     setError("");
     setNotice("");
+
+    const numericFields: Array<{ key: NumericSettingKey; label: string }> = [
+      { key: "default_quantity", label: "Default Quantity" },
+      { key: "default_stop_loss_pct", label: "Default Stop Loss (%)" },
+      { key: "default_take_profit_pct", label: "Default Take Profit (%)" },
+      { key: "max_open_positions", label: "Maximum Open Positions" },
+      { key: "max_daily_trades", label: "Maximum Daily Trades" },
+      { key: "max_daily_loss", label: "Maximum Daily Loss" },
+      { key: "daily_profit_target", label: "Daily Profit Target" },
+      { key: "account_capital", label: "Account Capital" },
+      { key: "risk_per_trade_pct", label: "Risk Per Trade (%)" },
+      { key: "max_capital_allocation", label: "Maximum Capital Allocation" },
+    ];
+
+    const integerKeys: NumericSettingKey[] = [
+      "max_open_positions",
+      "max_daily_trades",
+    ];
+
+    const validatedSettings: GlobalSettings = { ...settings };
+
+    for (const field of numericFields) {
+      const raw = numericDrafts[field.key] ?? String(settings[field.key]);
+
+      if (raw.trim() === "") {
+        setError(`${field.label}: value cannot be empty.`);
+        return;
+      }
+
+      const value = Number(raw);
+
+      if (!Number.isFinite(value) || value <= 0) {
+        setError(`${field.label}: enter a valid number greater than zero.`);
+        return;
+      }
+
+      if (integerKeys.includes(field.key) && !Number.isInteger(value)) {
+        setError(`${field.label}: enter a whole number.`);
+        return;
+      }
+
+      const percentageLimit =
+        field.key === "default_stop_loss_pct" ? 50 :
+        field.key === "risk_per_trade_pct" ? 10 :
+        field.key === "default_take_profit_pct" ? 100 : null;
+      if (percentageLimit !== null && value > percentageLimit) {
+        setError(`${field.label}: percentage cannot exceed ${percentageLimit}.`);
+        return;
+      }
+
+      (validatedSettings as unknown as Record<NumericSettingKey, number>)[field.key] =
+        value;
+    }
+
+    setBusy(true);
     try {
       const data = await globalSettingsApi.update(token, {
-        ...settings,
+        ...validatedSettings,
         trading_mode: "PAPER",
         live_trading_enabled: false,
         timezone: "Asia/Kolkata",
       });
       setSettings(data);
+      setNumericDrafts({});
       setNotice("Settings saved successfully in PostgreSQL.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to save settings.");
@@ -76,20 +147,48 @@ export default function GlobalSettingsPage() {
   }
 
   function numberField(
-    key: keyof GlobalSettings,
+    key: NumericSettingKey,
     label: string,
     step = "1",
   ) {
+    const draft = numericDrafts[key];
+    const invalid =
+      draft !== undefined &&
+      (draft.trim() === "" ||
+        !Number.isFinite(Number(draft)) ||
+        Number(draft) <= 0 ||
+        ((key === "max_open_positions" || key === "max_daily_trades") &&
+          !Number.isInteger(Number(draft))) ||
+        (key === "default_stop_loss_pct" && Number(draft) > 50) ||
+        (key === "default_take_profit_pct" && Number(draft) > 100) ||
+        (key === "risk_per_trade_pct" && Number(draft) > 10));
+
     return (
       <label className="block">
         <span className="mb-2 block text-sm text-slate-300">{label}</span>
         <input
           type="number"
+          min="0"
           step={step}
-          value={String(settings[key])}
-          onChange={(event) => update(key, Number(event.target.value) as never)}
-          className="w-full rounded-lg border border-white/10 bg-[#0b1020] px-3 py-2.5 text-sm text-white outline-none focus:border-blue-400"
+          value={draft ?? String(settings[key])}
+          aria-invalid={invalid}
+          aria-describedby={invalid ? `${key}-error` : undefined}
+          onChange={(event) => {
+            setNumericDrafts((current) => ({
+              ...current,
+              [key]: event.target.value,
+            }));
+          }}
+          className={`w-full rounded-lg border bg-[#0b1020] px-3 py-2.5 text-sm text-white outline-none focus:border-blue-400 ${invalid ? "border-red-400" : "border-white/10"}`}
         />
+        {invalid && (
+          <span id={`${key}-error`} className="mt-1 block text-xs text-red-300">
+            Enter a valid value greater than zero
+            {key === "max_open_positions" || key === "max_daily_trades"
+              ? " (whole number)."
+              : "."}
+          </span>
+        )}
       </label>
     );
   }

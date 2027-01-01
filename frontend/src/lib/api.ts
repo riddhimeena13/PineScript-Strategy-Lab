@@ -98,3 +98,36 @@ export const paperTradingApi = {
   close: (id: string, exit_price: number) =>
     request<PaperPosition>(`/paper-trading/positions/${id}/close`, { method: "POST", body: JSON.stringify({ exit_price }) }),
 };
+
+export type GlobalSettings = {
+  trading_mode: "PAPER";
+  trading_enabled: boolean;
+  live_trading_enabled: false;
+  default_quantity: number;
+  default_stop_loss_pct: number;
+  default_take_profit_pct: number;
+  max_open_positions: number;
+  max_daily_trades: number;
+  max_daily_loss: number;
+  daily_profit_target: number;
+  account_capital: number;
+  risk_per_trade_pct: number;
+  max_capital_allocation: number;
+  market_hours_only: boolean;
+  market_open: string;
+  market_close: string;
+  timezone: "Asia/Kolkata";
+};
+
+export const globalSettingsApi = {
+  get: (token: string) =>
+    request<GlobalSettings>("/settings", {
+      headers: { Authorization: "Bearer " + token },
+    }),
+  update: (token: string, payload: GlobalSettings) =>
+    request<GlobalSettings>("/settings", {
+      method: "PUT",
+      headers: { Authorization: "Bearer " + token },
+      body: JSON.stringify(payload),
+    }),
+};
