@@ -79,13 +79,29 @@ export default function BacktestingPage() {
   }
 
   async function searchSymbols() {
+    const query = symbolQuery.trim();
     setError("");
-    try { setInstruments(await marketDataApi.searchInstruments(symbolQuery)); }
+    setInstruments([]);
+    if (query.length < 2) {
+      setError("Enter at least 2 characters to search NSE instruments.");
+      return;
+    }
+    try { setInstruments(await marketDataApi.searchInstruments(query)); }
     catch (e) { setError(e instanceof Error ? e.message : "Zerodha instrument search failed."); }
   }
 
   async function loadHistorical() {
     if (!selectedInstrument) { setError("Select an NSE instrument first."); return; }
+    const from = new Date(fromDate);
+    const to = new Date(toDate);
+    if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime()) || from >= to) {
+      setError("Choose a valid date range; the start must be earlier than the end.");
+      return;
+    }
+    if (to.getTime() - from.getTime() > 365 * 24 * 60 * 60 * 1000) {
+      setError("Zerodha historical requests are limited to 365 days.");
+      return;
+    }
     setLoadingCandles(true); setError("");
     try {
       const data = await marketDataApi.historical(selectedInstrument.instrument_token, fromDate.replace("T", " ") + ":00+05:30", toDate.replace("T", " ") + ":00+05:30", interval);
