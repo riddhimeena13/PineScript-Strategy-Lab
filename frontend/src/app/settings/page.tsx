@@ -108,13 +108,12 @@ export default function GlobalSettingsPage() {
         return;
       }
 
-      if (
-        (field.key === "default_stop_loss_pct" ||
-          field.key === "default_take_profit_pct" ||
-          field.key === "risk_per_trade_pct") &&
-        value > 100
-      ) {
-        setError(`${field.label}: percentage cannot exceed 100.`);
+      const percentageLimit =
+        field.key === "default_stop_loss_pct" ? 50 :
+        field.key === "risk_per_trade_pct" ? 10 :
+        field.key === "default_take_profit_pct" ? 100 : null;
+      if (percentageLimit !== null && value > percentageLimit) {
+        setError(`${field.label}: percentage cannot exceed ${percentageLimit}.`);
         return;
       }
 
@@ -160,10 +159,9 @@ export default function GlobalSettingsPage() {
         Number(draft) <= 0 ||
         ((key === "max_open_positions" || key === "max_daily_trades") &&
           !Number.isInteger(Number(draft))) ||
-        ((key === "default_stop_loss_pct" ||
-          key === "default_take_profit_pct" ||
-          key === "risk_per_trade_pct") &&
-          Number(draft) > 100));
+        (key === "default_stop_loss_pct" && Number(draft) > 50) ||
+        (key === "default_take_profit_pct" && Number(draft) > 100) ||
+        (key === "risk_per_trade_pct" && Number(draft) > 10));
 
     return (
       <label className="block">
