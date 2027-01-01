@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import time
 from typing import Any
 
@@ -68,6 +69,44 @@ class ZerodhaMarketData:
             }
             for item in matches[:20]
         ]
+
+    def quote(
+        self,
+        tradingsymbol: str,
+        exchange: str = "NSE",
+        access_token: str | None = None,
+    ) -> dict[str, Any]:
+        """Return one read-only quote snapshot for a selected cash-equity symbol."""
+        symbol = tradingsymbol.strip().upper()
+        exchange = exchange.strip().upper()
+        if exchange != "NSE":
+            raise ValueError("Only NSE cash-equity quotes are enabled.")
+        if not re.fullmatch(r"[A-Z0-9&_-]{1,30}", symbol):
+            raise ValueError("Invalid NSE trading symbol.")
+        key = f"{exchange}:{symbol}"
+        result = self._client(access_token).quote([key])
+        quote = result.get(key)
+        if not quote:
+            raise ValueError("No quote was returned for the selected NSE symbol.")
+        ohlc = quote.get("ohlc") or {}
+        last_trade_time = quote.get("last_trade_time")
+        return {
+            "exchange": exchange,
+            "tradingsymbol": symbol,
+            "instrument_token": int(quote.get("instrument_token") or 0),
+            "last_price": float(quote["last_price"]),
+            "volume": int(quote.get("volume") or 0),
+            "last_trade_time": (
+                last_trade_time.isoformat()
+                if hasattr(last_trade_time, "isoformat")
+                else last_trade_time
+            ),
+            "ohlc": {
+                field: float(ohlc[field])
+                for field in ("open", "high", "low", "close")
+                if ohlc.get(field) is not None
+            },
+        }
 
     def historical_candles(
         self,
