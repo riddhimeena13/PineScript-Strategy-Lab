@@ -86,3 +86,38 @@ async def clear_session(session: AsyncSession) -> None:
     if row is not None:
         await session.delete(row)
         await session.commit()
+
+
+async def get_active_access_token(session: AsyncSession) -> str | None:
+    """Return the stored token and renew it after day rollover when Zerodha issued a refresh token."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    token_data = await load_session(session)
+    if token_data is None:
+        return get_settings().zerodha_access_token or None
+
+    login_time = token_data.get("login_time", "")
+    try:
+        logged_in_at = datetime.fromisoformat(login_time.replace("Z", "+00:00"))
+        if logged_in_at.tzinfo is None:
+            logged_in_at = logged_in_at.replace(tzinfo=ZoneInfo("Asia/Kolkata"))
+        expired_day = logged_in_at.astimezone(ZoneInfo("Asia/Kolkata")).date() < datetime.now(ZoneInfo("Asia/Kolkata")).date()
+    except (TypeError, ValueError):
+        expired_day = False
+
+    refresh_token = token_data.get("refresh_token")
+    if expired_day and refresh_token:
+        settings = get_settings()
+        from kiteconnect import KiteConnect
+
+        def renew():
+            kite = KiteConnect(api_key=settings.zerodha_api_key)
+            return kite.renew_access_token(refresh_token, settings.zerodha_api_secret)
+
+        renewed = await __import__("starlette.concurrency", fromlist=["run_in_threadpool"]).run_in_threadpool(renew)
+        renewed.setdefault("refresh_token", refresh_token)
+        await save_session(session, renewed)
+        return renewed["access_token"]
+
+    return token_data.get("access_token")
