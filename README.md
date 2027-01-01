@@ -39,7 +39,13 @@ A Zerodha-market-data-only research platform for authoring a supported Pine Scri
    uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
    ```
 
-5. Start frontend in another terminal:
+5. Apply the initial database migration from the backend directory:
+
+   ```bash
+   alembic upgrade head
+   ```
+
+6. Start frontend in another terminal:
 
    ```bash
    cd frontend
@@ -53,7 +59,7 @@ API docs: http://127.0.0.1:8000/docs
 
 ## Current implementation status
 
-Phase 1 foundation files are being established. The current starter is not a completed trading platform. Compiler, Zerodha authentication/data integration, historical backtesting, paper execution, scanner and analytics are planned phases and must not be represented as operational until implemented and tested.
+Phase 1 foundation is committed as a starter application. It includes a FastAPI health endpoint, Next.js dashboard shell, PostgreSQL settings models and initial Alembic migration, Docker Compose infrastructure, and CI. The current starter is not a completed trading platform. Compiler, Zerodha authentication/data integration, historical backtesting, paper execution, scanner and analytics are planned phases and must not be represented as operational until implemented and tested.
 
 ## Safety
 
