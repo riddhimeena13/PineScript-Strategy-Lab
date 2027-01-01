@@ -142,14 +142,14 @@ def test_schedule_tick_rejects_duplicate_and_out_of_order_ticks(monkeypatch):
 
     async def exercise():
         first = datetime(2027, 1, 1, 10, 0, tzinfo=UTC)
-        monitor._schedule_tick(738561, Decimal("100"), first)
-        monitor._schedule_tick(738561, Decimal("101"), first)
-        monitor._schedule_tick(738561, Decimal("99"), first - timedelta(seconds=1))
-        monitor._schedule_tick(738561, Decimal("102"), first + timedelta(seconds=1))
+        monitor._schedule_tick(738561, Decimal(100), first)
+        monitor._schedule_tick(738561, Decimal(101), first)
+        monitor._schedule_tick(738561, Decimal(99), first - timedelta(seconds=1))
+        monitor._schedule_tick(738561, Decimal(102), first + timedelta(seconds=1))
         await asyncio.sleep(0.05)
 
     asyncio.run(exercise())
-    assert accepted_prices == [Decimal("100"), Decimal("102")]
+    assert accepted_prices == [Decimal(100), Decimal(102)]
 
 
 def test_simulated_websocket_filters_ticks_independently(monkeypatch):
@@ -194,9 +194,9 @@ def test_simulated_websocket_filters_ticks_independently(monkeypatch):
 
     asyncio.run(exercise())
     assert accepted == [
-        ("RELIANCE", Decimal("100")),
-        ("RELIANCE", Decimal("102")),
-        ("TCS", Decimal("200")),
+        ("RELIANCE", Decimal(100)),
+        ("RELIANCE", Decimal(102)),
+        ("TCS", Decimal(200)),
     ]
 
 
@@ -227,9 +227,9 @@ def test_failed_tick_does_not_commit_broker_timestamp(monkeypatch):
     monkeypatch.setattr("app.services.zerodha_paper_monitor.mark_symbol", fake_mark_symbol)
 
     async def exercise():
-        await monitor._apply_tick(738561, Decimal("100"), timestamp)
+        await monitor._apply_tick(738561, Decimal(100), timestamp)
         assert 738561 not in monitor._last_broker_timestamp_by_token
-        await monitor._apply_tick(738561, Decimal("100"), timestamp)
+        await monitor._apply_tick(738561, Decimal(100), timestamp)
 
     asyncio.run(exercise())
 
