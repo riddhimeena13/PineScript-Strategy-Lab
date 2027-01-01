@@ -89,7 +89,7 @@ def _input_value(source: str, label: str, default, cast):
 
 def _is_gold_wave(source: str) -> bool:
     required = ['"GOLD WAVE PRO v3.0', 'ta.dmi(', 'ta.vwap(hlc3)', 'barstate.isconfirmed',
-                'TARGET 2 RR', 'SL ATR Multiplier']
+                'Target 2 RR', 'SL ATR Multiplier']
     return all(token in source for token in required)
 
 
