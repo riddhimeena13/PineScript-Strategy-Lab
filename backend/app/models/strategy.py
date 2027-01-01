@@ -27,7 +27,7 @@ class Strategy(Base):
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     versions: Mapped[list["StrategyVersion"]] = relationship(
-        back_populates="strategy", cascade="all, delete-orphan", order_by="StrategyVersion.version_number"
+        back_populates="strategy", foreign_keys="StrategyVersion.strategy_id", cascade="all, delete-orphan", order_by="StrategyVersion.version_number"
     )
 
 
