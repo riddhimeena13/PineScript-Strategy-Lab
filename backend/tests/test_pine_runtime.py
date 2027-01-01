@@ -62,3 +62,50 @@ def test_extra_unconditional_order_calls_are_rejected():
     source = SOURCE + 'strategy.entry("Unexpected", strategy.short)\\n'
     with pytest.raises(PineSubsetError, match="Supported subset requires"):
         execute_pine_subset(request(source))
+
+GOLD_WAVE_SOURCE = """//@version=6
+indicator("GOLD WAVE PRO v3.0", overlay=true)
+fastLen = input.int(9, "EMA Fast")
+slowLen = input.int(21, "EMA Slow")
+trendLen = input.int(50, "EMA Trend")
+rsiLen = input.int(14, "RSI Length")
+buyRSI = input.int(55, "Buy RSI")
+sellRSI = input.int(45, "Sell RSI")
+adxLen = input.int(14, "ADX Length")
+adxSmooth = input.int(14, "ADX Smoothing")
+minADX = input.float(18, "Minimum ADX")
+useVWAP = input.bool(true, "VWAP Filter")
+atrLen = input.int(14, "ATR Length")
+slMult = input.float(1.5, "SL ATR Multiplier")
+rr1 = input.float(1.0, "Target 1 RR")
+rr2 = input.float(2.0, "TARGET 2 RR")
+v = ta.vwap(hlc3)
+[plusDI, minusDI, adxValue] = ta.dmi(adxLen, adxSmooth)
+buySignal = barstate.isconfirmed
+"""
+
+
+def gold_candles(with_volume=True):
+    result = []
+    price = 2000.0
+    for i in range(180):
+        price += (1.2 if (i // 12) % 2 == 0 else -1.0) + (0.2 if i % 3 == 0 else -0.1)
+        result.append(Candle(
+            timestamp=f"2027-01-{1 + i // 100:02d}T09:{i % 60:02d}:00",
+            open=price - 0.2, high=price + 1.0, low=price - 1.0, close=price,
+            volume=1000 + i if with_volume else None,
+        ))
+    return result
+
+
+def test_gold_wave_indicator_subset_accepts_ohlcv_and_returns_runtime():
+    payload = PineBacktestRequest(pine_source=GOLD_WAVE_SOURCE, candles=gold_candles())
+    result = execute_pine_subset(payload)
+    assert result.runtime == "gold-wave-pro-v3-subset-v1"
+    assert "session-cumulative volume-weighted VWAP" in result.supported_features
+
+
+def test_gold_wave_vwap_requires_volume_when_enabled():
+    payload = PineBacktestRequest(pine_source=GOLD_WAVE_SOURCE, candles=gold_candles(False))
+    with pytest.raises(PineSubsetError, match="candle volume is missing"):
+        execute_pine_subset(payload)
