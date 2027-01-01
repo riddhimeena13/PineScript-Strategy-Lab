@@ -40,3 +40,26 @@ def test_token_map_normalizes_symbols_and_ignores_missing_tokens():
     ]
 
     assert build_nse_equity_token_map(instruments) == {"INFY": 408065}
+
+def test_exhausted_reconnect_marks_monitor_disconnected_and_can_be_cleared():
+    from app.services.zerodha_paper_monitor import ZerodhaPaperMonitor
+
+    class FakeTicker:
+        closed = False
+
+        def close(self):
+            self.closed = True
+
+    monitor = ZerodhaPaperMonitor()
+    ticker = FakeTicker()
+    monitor._ticker = ticker
+    monitor._subscribed = {738561}
+
+    monitor._on_no_reconnect(None)
+
+    assert monitor.status()["state"] == "disconnected"
+    monitor._close_ticker()
+    assert ticker.closed is True
+    assert monitor._ticker is None
+    assert monitor.status()["subscribed_symbols"] == []
+
