@@ -8,6 +8,7 @@ from fastapi import HTTPException
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.concurrency import run_in_threadpool
 
 from app.core.config import get_settings
 from app.models.settings import SystemSetting
@@ -115,7 +116,7 @@ async def get_active_access_token(session: AsyncSession) -> str | None:
             kite = KiteConnect(api_key=settings.zerodha_api_key)
             return kite.renew_access_token(refresh_token, settings.zerodha_api_secret)
 
-        renewed = await __import__("starlette.concurrency", fromlist=["run_in_threadpool"]).run_in_threadpool(renew)
+        renewed = await run_in_threadpool(renew)
         renewed.setdefault("refresh_token", refresh_token)
         await save_session(session, renewed)
         return renewed["access_token"]
