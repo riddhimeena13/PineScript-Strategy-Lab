@@ -7,8 +7,8 @@ Zerodha Kite Connect is the only broker/data provider in scope. This integration
 1. Configure the backend environment variables listed in `backend/.env.example`.
 2. Register `ZERODHA_REDIRECT_URL` exactly in the Kite Developer Console. The redirect must point to `/api/zerodha/callback`.
 3. Run database migrations before starting the API.
-4. Open Dashboard → Zerodha Connection → Connect with Zerodha and complete the Kite login.
-5. The callback exchanges the short-lived request token server-side and stores the resulting session encrypted in PostgreSQL.
+4. Enter the backend `ZERODHA_DASHBOARD_TOKEN` in Dashboard → Zerodha Connection to unlock controls.\n5. Click Connect with Zerodha and complete the Kite login.
+6. The callback exchanges the short-lived request token server-side and stores the resulting session encrypted in PostgreSQL.
 
 Endpoints:
 - `GET /api/zerodha/login` starts the official Kite login redirect.
@@ -19,7 +19,7 @@ Endpoints:
 
 ## Credentials and token safety
 
-- Keep `ZERODHA_API_KEY`, `ZERODHA_API_SECRET`, `ZERODHA_TOKEN_ENCRYPTION_KEY`, and `ZERODHA_OAUTH_STATE_SECRET` only in the backend environment.
+- Keep `ZERODHA_API_KEY`, `ZERODHA_API_SECRET`, `ZERODHA_TOKEN_ENCRYPTION_KEY`, `ZERODHA_OAUTH_STATE_SECRET`, and `ZERODHA_DASHBOARD_TOKEN` only in the backend environment. The dashboard token protects connection controls.
 - Generate a Fernet key with `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`.
 - Use a long random value for `ZERODHA_OAUTH_STATE_SECRET`.
 - Never commit credentials or put API secrets/access tokens in frontend environment variables.
