@@ -5,12 +5,23 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, ChartNoAxesCombined, CircleAlert, Play, ShieldCheck } from "lucide-react";
 import { backtestApi, marketDataApi, strategyApi, type BacktestCandle, type BacktestResult, type Strategy, type ZerodhaInstrument } from "@/lib/api";
 
-const example = [
-  { timestamp: "2026-01-05T09:15:00+05:30", open: 100, high: 103, low: 99, close: 102 },
-  { timestamp: "2026-01-05T09:20:00+05:30", open: 102, high: 105, low: 101, close: 104 },
-  { timestamp: "2026-01-05T09:25:00+05:30", open: 104, high: 106, low: 102, close: 103 },
-  { timestamp: "2026-01-05T09:30:00+05:30", open: 103, high: 107, low: 102, close: 106 },
+const sampleCloses = [
+  100, 99, 98, 97, 96, 95, 94, 95, 96, 97, 98, 99,
+  101, 103, 105, 107, 109, 111, 113, 115, 117, 119,
+  118, 116, 114, 112, 110, 108, 106, 104, 102, 100,
 ];
+
+const example = sampleCloses.map((close, index) => {
+  const open = index === 0 ? close - 1 : sampleCloses[index - 1];
+  const timestamp = new Date(Date.UTC(2026, 0, 5, 3, 45 + index * 5)).toISOString();
+  return {
+    timestamp,
+    open,
+    high: Math.max(open, close) + 1,
+    low: Math.min(open, close) - 1,
+    close,
+  };
+});
 
 const pineExample = `//@version=6
 strategy("EMA Crossover", overlay=true)
@@ -135,9 +146,9 @@ export default function BacktestingPage() {
         <section className="grid gap-5 xl:grid-cols-[1.4fr_.8fr]">
           <article className="rounded-2xl border border-white/10 bg-[#111827] p-5">
             <div className="mb-3 flex items-center justify-between"><h2 className="font-semibold">Historical candle data</h2><span className="text-xs text-slate-500">JSON · OHLC</span></div>
-            <p className="mb-3 text-xs leading-5 text-slate-500">Paste an array of candles with timestamp, open, high, low and close. Timestamps must be strictly increasing. At least 3 candles are required.</p>
+            <p className="mb-3 text-xs leading-5 text-slate-500">Paste an array of candles with timestamp, open, high, low and close. Timestamps must be strictly increasing. Legacy EMA mode needs at least 3 candles. Pine mode also needs at least the longest EMA length plus 2 candles (23 for the default 9/21 strategy).</p>
             <textarea value={raw} onChange={e=>setRaw(e.target.value)} spellCheck={false} className="min-h-[330px] w-full resize-y rounded-xl border border-white/10 bg-[#090d16] p-4 font-mono text-xs leading-6 text-slate-200 outline-none focus:border-blue-400/50"/>
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><span className="text-xs text-slate-500">No data is fetched or fabricated by this page.</span><button onClick={run} disabled={running} className="inline-flex items-center gap-2 rounded-lg bg-blue-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-400 disabled:opacity-50"><Play size={15}/>{running ? "Running..." : "Run backtest"}</button></div>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><span className="text-xs text-slate-500">Sample candles are illustrative only; use Zerodha historical data for market-based testing.</span><button onClick={run} disabled={running} className="inline-flex items-center gap-2 rounded-lg bg-blue-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-400 disabled:opacity-50"><Play size={15}/>{running ? "Running..." : "Run backtest"}</button></div>
           </article>
           <article className="rounded-2xl border border-white/10 bg-[#111827] p-5">
             <h2 className="mb-4 font-semibold">Simulation settings</h2>
