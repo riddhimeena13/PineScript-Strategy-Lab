@@ -1,7 +1,6 @@
 """Restricted Pine v6 strategy subset evaluator with deterministic paper fills."""
 import re
 
-from app.schemas.backtest import Candle
 from app.schemas.pine_runtime import PineBacktestRequest, PineBacktestResponse, PineBacktestTrade
 
 EMA = re.compile(r"^(\w+)\s*=\s*ta\.ema\(close,\s*(\d{1,3})\)\s*$", re.MULTILINE)
