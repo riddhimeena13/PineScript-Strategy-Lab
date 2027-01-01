@@ -275,18 +275,8 @@ class ZerodhaPaperMonitor:
         """Validate timestamps on the event loop before scheduling database work."""
         if price <= 0:
             return
-        if broker_timestamp is not None:
-            previous = self._last_broker_timestamp_by_token.get(instrument_token)
-            if not is_newer_tick(previous, broker_timestamp):
-                logger.debug(
-                    "Ignoring duplicate/out-of-order tick for token %s at %s",
-                    instrument_token,
-                    broker_timestamp,
-                )
-                return
-            normalized = broker_timestamp
-            if normalized.tzinfo is None:
-                normalized = normalized.replace(tzinfo=UTC)
+        # Timestamp validation happens inside the per-token lock in _apply_tick.
+        # This avoids racing multiple scheduled ticks before the first DB operation finishes.
         asyncio.create_task(
             self._apply_tick(instrument_token, price, broker_timestamp)
         )
