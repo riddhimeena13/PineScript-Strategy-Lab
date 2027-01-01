@@ -17,7 +17,7 @@ router = APIRouter(prefix="/market-data", tags=["market-data"])
 @router.get("/instruments")
 async def search_instruments(
     q: str = Query(min_length=2, max_length=40),
-    exchange: str = Query(default="NSE"),
+    exchange: str = Query(default="ALL"),
     session: AsyncSession = Depends(get_db),  # noqa: B008
 ):
     try:
