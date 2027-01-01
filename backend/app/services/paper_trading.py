@@ -19,7 +19,7 @@ async def create_position(session: AsyncSession, payload: PaperPositionCreate) -
         symbol=payload.symbol, side=payload.side, quantity=payload.quantity,
         entry_price=payload.entry_price, last_price=payload.entry_price,
         stop_loss=payload.stop_loss, take_profit=payload.take_profit,
-        notes=payload.notes, status="open", unrealized_pnl=Decimal("0"),
+        notes=payload.notes, status="open", unrealized_pnl=Decimal(0),
     )
     session.add(position)
     await session.commit()
@@ -48,7 +48,7 @@ async def close_position(
     position.last_price = exit_price
     position.exit_price = exit_price
     position.realized_pnl = calculate_pnl(position.side, position.quantity, position.entry_price, exit_price)
-    position.unrealized_pnl = Decimal("0")
+    position.unrealized_pnl = Decimal(0)
     position.status = "closed"
     position.exit_reason = reason
     position.closed_at = datetime.now(UTC)
@@ -77,7 +77,7 @@ async def mark_symbol(session: AsyncSession, symbol: str, price: Decimal) -> lis
             assert exit_price is not None
             position.exit_price = exit_price
             position.realized_pnl = calculate_pnl(position.side, position.quantity, position.entry_price, exit_price)
-            position.unrealized_pnl = Decimal("0")
+            position.unrealized_pnl = Decimal(0)
             position.status = "closed"
             position.exit_reason = "stop_loss" if stop_hit else "take_profit"
             position.closed_at = datetime.now(UTC)
@@ -91,8 +91,8 @@ async def mark_symbol(session: AsyncSession, symbol: str, price: Decimal) -> lis
 
 async def get_summary(session: AsyncSession) -> dict:
     positions = await list_positions(session)
-    realized = sum((p.realized_pnl or Decimal("0") for p in positions), Decimal("0"))
-    unrealized = sum((p.unrealized_pnl for p in positions if p.status == "open"), Decimal("0"))
+    realized = sum((p.realized_pnl or Decimal(0) for p in positions), Decimal(0))
+    unrealized = sum((p.unrealized_pnl for p in positions if p.status == "open"), Decimal(0))
     return {
         "total_positions": len(positions),
         "open_positions": sum(p.status == "open" for p in positions),
