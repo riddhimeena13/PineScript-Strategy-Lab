@@ -29,17 +29,17 @@ export type PineBacktestRequest = { pine_source: string; candles: BacktestCandle
 export type PineBacktestResult = { runtime: string; total_trades: number; winning_trades: number; losing_trades: number; win_rate_pct: number; net_pnl: number; ending_capital: number; max_drawdown_pct: number; trades: { side: string; entry_time: string; exit_time: string; entry_price: number; exit_price: number; quantity: number; pnl: number; exit_reason: string }[]; signals: { type: string; signal_time: string; fill_time: string | null; signal_close: number }[]; supported_features: string[] };
 export type BacktestResult = { engine: string; mode: string; total_trades: number; winning_trades: number; losing_trades: number; win_rate_pct: number; net_pnl: number; ending_capital: number; max_drawdown_pct: number; trades: { side: string; entry_time: string; exit_time: string; entry_price: number; exit_price: number; quantity: number; pnl: number; exit_reason: string }[] };
 
-export type ZerodhaInstrument = { instrument_token: number; tradingsymbol: string; name: string; exchange: string; lot_size: number };
+export type ZerodhaInstrument = { instrument_token: number; tradingsymbol: string; name: string; exchange: string; lot_size: number; expiry?: string | null; instrument_type?: string };
 export type HistoricalCandleResponse = { instrument_token: number; interval: string; candles: (BacktestCandle & { volume: number })[] };
 export type QuoteSnapshot = { exchange: string; tradingsymbol: string; instrument_token: number; last_price: number; volume: number; last_trade_time: string | null; ohlc: { open?: number; high?: number; low?: number; close?: number } };
 export type PaperPosition = { id: string; symbol: string; side: "LONG" | "SHORT"; quantity: string; entry_price: string; last_price: string; stop_loss: string | null; take_profit: string | null; status: "open" | "closed"; exit_price: string | null; realized_pnl: string | null; unrealized_pnl: string; exit_reason: string | null; notes: string | null; opened_at: string; closed_at: string | null };
 export type PaperSummary = { total_positions: number; open_positions: number; closed_positions: number; realized_pnl: string; unrealized_pnl: string; net_pnl: string };
 export type PaperStreamStatus = { state: string; connected: boolean; subscribed_symbols: string[]; last_tick_at: string | null; last_error: string | null; last_error_at: string | null; mode: "paper_only" };
 export const marketDataApi = {
-  searchInstruments: (q: string) => request<ZerodhaInstrument[]>(`/market-data/instruments?q=${encodeURIComponent(q)}&exchange=NSE`),
+  searchInstruments: (q: string) => request<ZerodhaInstrument[]>(`/market-data/instruments?q=${encodeURIComponent(q)}&exchange=ALL`),
   historical: (instrument_token: number, from_date: string, to_date: string, interval: string) =>
     request<HistoricalCandleResponse>(`/market-data/historical?instrument_token=${instrument_token}&from_date=${encodeURIComponent(from_date)}&to_date=${encodeURIComponent(to_date)}&interval=${interval}`),
-  quote: (tradingsymbol: string) => request<QuoteSnapshot>(`/market-data/quote?tradingsymbol=${encodeURIComponent(tradingsymbol)}&exchange=NSE`),
+  quote: (tradingsymbol: string, exchange = "NSE") => request<QuoteSnapshot>(`/market-data/quote?tradingsymbol=${encodeURIComponent(tradingsymbol)}&exchange=${encodeURIComponent(exchange)}`),
 };
 
 export const backtestApi = {
