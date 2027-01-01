@@ -218,6 +218,8 @@ def _gold_wave(payload: PineBacktestRequest) -> PineBacktestResponse:
         raise PineSubsetError(f"Not enough candles. GOLD WAVE needs at least {max(periods) * 3} candles for indicator warm-up.")
     if use_vwap and any(c.volume is None for c in candles):
         raise PineSubsetError("VWAP filter is enabled, but candle volume is missing. Fetch Zerodha historical candles with volume.")
+    if use_vwap and not any((c.volume or 0) > 0 for c in candles):
+        raise PineSubsetError("VWAP filter is enabled, but Zerodha returned zero volume for every candle. Select the actual MCX GOLD futures contract and fetch its historical data.")
     h, l, c = ([getattr(x, field) for x in candles] for field in ("high", "low", "close"))
     ef, es, et = _ema(c, fast_len), _ema(c, slow_len), _ema(c, trend_len)
     rsi, atr = _rsi(c, rsi_len), _atr(h, l, c, atr_len)
@@ -261,5 +263,7 @@ def _gold_wave(payload: PineBacktestRequest) -> PineBacktestResponse:
 def execute_pine_subset(payload: PineBacktestRequest) -> PineBacktestResponse:
     """Run the recognized GOLD WAVE source or the backwards-compatible EMA subset."""
     if _is_gold_wave(payload.pine_source):
+        if not re.search(r"\\bindicator\\s*\\(", payload.pine_source):
+            raise PineSubsetError("GOLD WAVE source must use indicator(...), not strategy(...). Replace the saved draft with the original GOLD WAVE PRO v3.0 indicator source.")
         return _gold_wave(payload)
     return _legacy(payload)
