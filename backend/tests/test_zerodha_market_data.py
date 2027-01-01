@@ -104,15 +104,24 @@ def test_search_all_includes_active_mcx_gold_futures(monkeypatch):
                     "instrument_type": "EQ",
                     "lot_size": 1,
                 }]
-            assert exchange == "MCX"
+            if exchange == "MCX":
+                return [{
+                    "instrument_token": 888,
+                    "tradingsymbol": "GOLD27FEBFUT",
+                    "name": "GOLD",
+                    "segment": "MCX-FUT",
+                    "instrument_type": "FUT",
+                    "lot_size": 100,
+                    "expiry": date(2027, 2, 5),
+                }]
+            assert exchange == "BSE"
             return [{
-                "instrument_token": 888,
-                "tradingsymbol": "GOLD27FEBFUT",
-                "name": "GOLD",
-                "segment": "MCX-FUT",
-                "instrument_type": "FUT",
-                "lot_size": 100,
-                "expiry": date(2027, 2, 5),
+                "instrument_token": 999,
+                "tradingsymbol": "SENSEX",
+                "name": "SENSEX",
+                "segment": "INDICES",
+                "instrument_type": "",
+                "lot_size": 1,
             }]
 
     adapter = ZerodhaMarketData()
@@ -123,3 +132,34 @@ def test_search_all_includes_active_mcx_gold_futures(monkeypatch):
     assert any(item["exchange"] == "MCX" for item in results)
     assert next(item for item in results if item["exchange"] == "MCX")["instrument_token"] == 888
     assert next(item for item in results if item["exchange"] == "MCX")["instrument_type"] == "FUT"
+
+
+def test_search_all_finds_nse_and_bse_indices_with_common_aliases(monkeypatch):
+    class IndexKite:
+        def instruments(self, exchange):
+            if exchange == "NSE":
+                return [
+                    {"instrument_token": 501, "tradingsymbol": "NIFTY 50", "name": "NIFTY 50",
+                     "segment": "INDICES", "instrument_type": "", "lot_size": 1},
+                    {"instrument_token": 502, "tradingsymbol": "NIFTY BANK", "name": "NIFTY BANK",
+                     "segment": "INDICES", "instrument_type": "", "lot_size": 1},
+                    {"instrument_token": 503, "tradingsymbol": "RELIANCE", "name": "Reliance Industries",
+                     "segment": "NSE", "instrument_type": "EQ", "lot_size": 1},
+                ]
+            if exchange == "BSE":
+                return [{
+                    "instrument_token": 504, "tradingsymbol": "SENSEX", "name": "SENSEX",
+                    "segment": "INDICES", "instrument_type": "", "lot_size": 1,
+                }]
+            return []
+
+    adapter = ZerodhaMarketData()
+    monkeypatch.setattr(adapter, "_client", lambda access_token=None: IndexKite())
+
+    nifty = adapter.search_instruments("NIFTY 50", exchange="ALL")
+    bank_nifty = adapter.search_instruments("BANK NIFTY", exchange="ALL")
+    sensex = adapter.search_instruments("SENSEX", exchange="ALL")
+
+    assert any(item["tradingsymbol"] == "NIFTY 50" and item["instrument_type"] == "INDEX" for item in nifty)
+    assert any(item["tradingsymbol"] == "NIFTY BANK" and item["exchange"] == "NSE" for item in bank_nifty)
+    assert any(item["tradingsymbol"] == "SENSEX" and item["exchange"] == "BSE" for item in sensex)
