@@ -193,7 +193,7 @@ export default function BacktestingPage() {
                 {label:"Take profit %",value:takeProfit,set:setTakeProfit,min:.01},
                 {label:"Number of lots",value:numberOfLots,set:setNumberOfLots,min:1},
                 {label:"Initial capital ₹",value:capital,set:setCapital,min:1},
-              ].map(field=><label key={field.label} className="block"><span className="mb-2 block text-xs text-slate-400">{field.label}</span><input type="number" min={field.min} value={field.value} onChange={e=>field.set(Number(e.target.value))} className="w-full rounded-lg border border-white/10 bg-[#090d16] px-3 py-2.5 text-sm outline-none focus:border-blue-400/50"/></label>)}
+              ].map(field=><label key={field.label} className="block"><span className="mb-2 block text-xs text-slate-400">{field.label}</span><input type="number" min={field.min} step={field.label === "Number of lots" ? 1 : "any"} value={field.value} onChange={e=>field.set(field.label === "Number of lots" ? Math.max(1, Math.floor(Number(e.target.value) || 1)) : Number(e.target.value))} className="w-full rounded-lg border border-white/10 bg-[#090d16] px-3 py-2.5 text-sm outline-none focus:border-blue-400/50"/></label>)}
             </div>
             <div className="mt-3 grid grid-cols-2 gap-3">
               <div className="rounded-lg border border-white/5 bg-[#0c1220] p-3">
