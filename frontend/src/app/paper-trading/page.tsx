@@ -16,7 +16,8 @@ export default function PaperTradingPage() {
   const [stopLoss, setStopLoss] = useState("");
   const [takeProfit, setTakeProfit] = useState("");
   const [quotePrice, setQuotePrice] = useState<number | null>(null);
-  const [summary, setSummary] = useState<PaperSummary | null>(null);\n  const [streamStatus, setStreamStatus] = useState<PaperStreamStatus | null>(null);
+  const [summary, setSummary] = useState<PaperSummary | null>(null);
+  const [streamStatus, setStreamStatus] = useState<PaperStreamStatus | null>(null);
   const [positions, setPositions] = useState<PaperPosition[]>([]);
   const [filter, setFilter] = useState<"all" | "open" | "closed">("all");
   const [busy, setBusy] = useState(false);
@@ -36,7 +37,23 @@ export default function PaperTradingPage() {
     }
   }, [filter]);
 
-  useEffect(() => { void refresh(); }, [refresh]);\n\n  useEffect(() => {\n    let active = true;\n    const poll = async () => {\n      try {\n        const status = await paperTradingApi.streamStatus();\n        if (active) setStreamStatus(status);\n        await refresh();\n      } catch {\n        // Keep the last known dashboard state while the API is temporarily unavailable.\n      }\n    };\n    void poll();\n    const timer = window.setInterval(() => void poll(), 3000);\n    return () => { active = false; window.clearInterval(timer); };\n  }, [refresh]);
+  useEffect(() => { void refresh(); }, [refresh]);
+
+  useEffect(() => {
+    let active = true;
+    const poll = async () => {
+      try {
+        const status = await paperTradingApi.streamStatus();
+        if (active) setStreamStatus(status);
+        await refresh();
+      } catch {
+        // Keep the last known dashboard state while the API is temporarily unavailable.
+      }
+    };
+    void poll();
+    const timer = window.setInterval(() => void poll(), 3000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [refresh]);
 
   async function fetchQuote() {
     setBusy(true); setError(""); setNotice("");
