@@ -29,6 +29,10 @@ class ZerodhaMarketData:
         return client
 
     def search_instruments(self, query: str, exchange: str = "NSE") -> list[dict[str, Any]]:
+        needle = query.strip().upper()
+        if len(needle) < 2:
+            return []
+
         exchange = exchange.upper()
         if exchange not in {"NSE"}:
             raise ValueError("Only NSE cash-equity instruments are enabled.")
@@ -39,9 +43,6 @@ class ZerodhaMarketData:
         else:
             instruments = cached[1]
 
-        needle = query.strip().upper()
-        if len(needle) < 2:
-            return []
         matches = [
             item for item in instruments
             if item.get("segment") == "NSE"
