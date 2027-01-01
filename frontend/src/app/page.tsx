@@ -41,11 +41,11 @@ export default function DashboardPage() {
         </div>
         <p className="mb-3 text-[10px] font-semibold uppercase tracking-[.18em] text-slate-500">Workspace</p>
         <nav className="grid grid-cols-2 gap-1 md:grid-cols-1">
-          {navigation.map(({ label, icon: Icon, active }) => (
-            <div key={label} className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm ${active ? "bg-blue-500/15 text-blue-200" : "text-slate-400"}`}>
-              <Icon size={16} /><span>{label}</span>{active && <ChevronRight className="ml-auto" size={15} />}
-            </div>
-          ))}
+          {navigation.map(({ label, icon: Icon, active, href }) => {
+            const classes = `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm ${active ? "bg-blue-500/15 text-blue-200" : "text-slate-400 hover:bg-white/5 hover:text-slate-200"}`;
+            const content = <><Icon size={16} /><span>{label}</span>{active && <ChevronRight className="ml-auto" size={15} />}</>;
+            return href ? <Link key={label} href={href} className={classes}>{content}</Link> : <div key={label} className={classes}>{content}</div>;
+          })}
         </nav>
         <div className="mt-8 rounded-xl border border-emerald-400/15 bg-emerald-400/5 p-3">
           <div className="flex items-center gap-2 text-xs font-medium text-emerald-300"><ShieldCheck size={15} /> Paper-only safety</div>
