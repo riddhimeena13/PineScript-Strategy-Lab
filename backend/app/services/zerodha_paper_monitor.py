@@ -37,6 +37,20 @@ def is_newer_tick(
     return incoming > previous
 
 
+def extract_broker_timestamp(tick: dict[str, Any]) -> datetime | None:
+    """Read the best available broker timestamp from a KiteTicker tick."""
+    for field in ("exchange_timestamp", "timestamp", "last_trade_time"):
+        value = tick.get(field)
+        if isinstance(value, datetime):
+            return value
+        if isinstance(value, str):
+            try:
+                return datetime.fromisoformat(value.replace("Z", "+00:00"))
+            except ValueError:
+                continue
+    return None
+
+
 def build_nse_equity_token_map(instruments: list[dict[str, Any]]) -> dict[str, int]:
     """Build an exact trading-symbol map for NSE cash-equity instruments only."""
     result: dict[str, int] = {}
@@ -67,6 +81,9 @@ class ZerodhaPaperMonitor:
         self._subscribed: set[int] = set()
         self._state = "stopped"
         self._last_tick_at: str | None = None
+        # These are mutated only on the asyncio event-loop thread.
+        self._last_broker_timestamp_by_token: dict[int, datetime] = {}
+        self._tick_locks_by_token: dict[int, asyncio.Lock] = {}
         self._last_error: str | None = None
         self._last_error_at: str | None = None
 
@@ -235,31 +252,59 @@ class ZerodhaPaperMonitor:
             try:
                 token = int(tick["instrument_token"])
                 price = Decimal(str(tick["last_price"]))
+                broker_timestamp = extract_broker_timestamp(tick)
             except (KeyError, TypeError, ValueError):
                 continue
             loop.call_soon_threadsafe(
-                lambda t=token, p=price: asyncio.create_task(self._apply_tick(t, p))
+                lambda t=token, p=price, ts=broker_timestamp:
+                    self._schedule_tick(t, p, ts)
             )
+
+    def _schedule_tick(
+        self,
+        instrument_token: int,
+        price: Decimal,
+        broker_timestamp: datetime | None,
+    ) -> None:
+        """Validate timestamps on the event loop before scheduling database work."""
+        if price <= 0:
+            return
+        if broker_timestamp is not None:
+            previous = self._last_broker_timestamp_by_token.get(instrument_token)
+            if not is_newer_tick(previous, broker_timestamp):
+                logger.debug(
+                    "Ignoring duplicate/out-of-order tick for token %s at %s",
+                    instrument_token,
+                    broker_timestamp,
+                )
+                return
+            normalized = broker_timestamp
+            if normalized.tzinfo is None:
+                normalized = normalized.replace(tzinfo=UTC)
+            self._last_broker_timestamp_by_token[instrument_token] = normalized
+        asyncio.create_task(self._apply_tick(instrument_token, price))
 
     async def _apply_tick(self, instrument_token: int, price: Decimal) -> None:
         symbol = self._token_to_symbol.get(instrument_token)
         if not symbol or price <= 0:
             return
-        try:
-            async with SessionLocal() as session:
-                changed = await mark_symbol(session, symbol, price)
-            self._last_tick_at = datetime.now(UTC).isoformat()
-            for position in changed:
-                if position.status == "closed":
-                    logger.info(
-                        "Paper position %s auto-closed: %s at %s",
-                        position.id,
-                        position.exit_reason,
-                        position.exit_price,
-                    )
-        except Exception as exc:
-            logger.exception("Failed to apply Zerodha tick to paper position")
-            self._record_error(f"Tick processing failed for {symbol}: {exc}")
+        lock = self._tick_locks_by_token.setdefault(instrument_token, asyncio.Lock())
+        async with lock:
+            try:
+                async with SessionLocal() as session:
+                    changed = await mark_symbol(session, symbol, price)
+                self._last_tick_at = datetime.now(UTC).isoformat()
+                for position in changed:
+                    if position.status == "closed":
+                        logger.info(
+                            "Paper position %s auto-closed: %s at %s",
+                            position.id,
+                            position.exit_reason,
+                            position.exit_price,
+                        )
+            except Exception as exc:
+                logger.exception("Failed to apply Zerodha tick to paper position")
+                self._record_error(f"Tick processing failed for {symbol}: {exc}")
 
     def _on_close(self, ws: Any, code: Any, reason: Any) -> None:
         self._state = "reconnecting"
