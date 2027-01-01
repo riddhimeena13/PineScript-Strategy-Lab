@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, RefreshCw, ShieldCheck, TrendingUp, Wallet } from "lucide-react";
-import { marketDataApi, paperTradingApi, type PaperPosition, type PaperSummary } from "@/lib/api";
+import { marketDataApi, paperTradingApi, type PaperPosition, type PaperSummary, type PaperStreamStatus } from "@/lib/api";
 
 const money = (value: string | number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(Number(value));
 const numberOrNull = (value: string) => value.trim() === "" ? null : Number(value);
@@ -16,7 +16,7 @@ export default function PaperTradingPage() {
   const [stopLoss, setStopLoss] = useState("");
   const [takeProfit, setTakeProfit] = useState("");
   const [quotePrice, setQuotePrice] = useState<number | null>(null);
-  const [summary, setSummary] = useState<PaperSummary | null>(null);
+  const [summary, setSummary] = useState<PaperSummary | null>(null);\n  const [streamStatus, setStreamStatus] = useState<PaperStreamStatus | null>(null);
   const [positions, setPositions] = useState<PaperPosition[]>([]);
   const [filter, setFilter] = useState<"all" | "open" | "closed">("all");
   const [busy, setBusy] = useState(false);
@@ -36,7 +36,7 @@ export default function PaperTradingPage() {
     }
   }, [filter]);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => { void refresh(); }, [refresh]);\n\n  useEffect(() => {\n    let active = true;\n    const poll = async () => {\n      try {\n        const status = await paperTradingApi.streamStatus();\n        if (active) setStreamStatus(status);\n        await refresh();\n      } catch {\n        // Keep the last known dashboard state while the API is temporarily unavailable.\n      }\n    };\n    void poll();\n    const timer = window.setInterval(() => void poll(), 3000);\n    return () => { active = false; window.clearInterval(timer); };\n  }, [refresh]);
 
   async function fetchQuote() {
     setBusy(true); setError(""); setNotice("");
