@@ -112,7 +112,6 @@ class ZerodhaMarketData:
 
         matches.sort(key=lambda item: (
             item["tradingsymbol"].upper() != needle,
-            item["instrument_type"] != "INDEX" if normalized in {"NIFTY50", "BANKNIFTY", "NIFTYBANK", "SENSEX"} else False,
             item["exchange"] not in {"NFO", "BFO"} if normalized in {"NIFTY50", "BANKNIFTY", "NIFTYBANK", "SENSEX"} else False,
             item["exchange"] != "MCX" if normalized in {"GOLD", "SILVER", "CRUDEOIL", "NATURALGAS"} else False,
             item["expiry"] or "9999-12-31",
