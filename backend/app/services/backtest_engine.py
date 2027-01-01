@@ -82,12 +82,15 @@ def run_backtest(request: BacktestRequest) -> BacktestResponse:
                 )
                 position = None
 
-        if position is None and crossed_up:
-            if not request.rsi_filter or (momentum[index] is not None and momentum[index] > 50):
-                # Signal is evaluated on close; fill is the next candle open.
-                if index + 1 < len(candles):
-                    next_candle = candles[index + 1]
-                    position = {"entry_price": next_candle.open, "entry_time": next_candle.timestamp}
+        if (
+            position is None
+            and crossed_up
+            and (not request.rsi_filter or (momentum[index] is not None and momentum[index] > 50))
+            and index + 1 < len(candles)
+        ):
+            # Signal is evaluated on close; fill is the next candle open.
+            next_candle = candles[index + 1]
+            position = {"entry_price": next_candle.open, "entry_time": next_candle.timestamp}
 
         peak = max(peak, equity)
         if peak > 0:
