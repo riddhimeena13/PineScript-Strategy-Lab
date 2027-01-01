@@ -32,6 +32,8 @@ export type BacktestResult = { engine: string; mode: string; total_trades: numbe
 export type ZerodhaInstrument = { instrument_token: number; tradingsymbol: string; name: string; exchange: string; lot_size: number };
 export type HistoricalCandleResponse = { instrument_token: number; interval: string; candles: (BacktestCandle & { volume: number })[] };
 export type QuoteSnapshot = { exchange: string; tradingsymbol: string; instrument_token: number; last_price: number; volume: number; last_trade_time: string | null; ohlc: { open?: number; high?: number; low?: number; close?: number } };
+export type PaperPosition = { id: string; symbol: string; side: "LONG" | "SHORT"; quantity: string; entry_price: string; last_price: string; stop_loss: string | null; take_profit: string | null; status: "open" | "closed"; exit_price: string | null; realized_pnl: string | null; unrealized_pnl: string; exit_reason: string | null; notes: string | null; opened_at: string; closed_at: string | null };
+export type PaperSummary = { total_positions: number; open_positions: number; closed_positions: number; realized_pnl: string; unrealized_pnl: string; net_pnl: string };
 export const marketDataApi = {
   searchInstruments: (q: string) => request<ZerodhaInstrument[]>(`/market-data/instruments?q=${encodeURIComponent(q)}&exchange=NSE`),
   historical: (instrument_token: number, from_date: string, to_date: string, interval: string) =>
@@ -82,4 +84,15 @@ export const strategyApi = {
     }),
   archive: (id: string) =>
     request<void>(`/strategies/${id}`, { method: "DELETE" }),
+};
+
+export const paperTradingApi = {
+  summary: () => request<PaperSummary>("/paper-trading/summary"),
+  positions: (status?: "open" | "closed") => request<PaperPosition[]>(`/paper-trading/positions${status ? `?status=${status}` : ""}`),
+  open: (payload: { symbol: string; side: "LONG" | "SHORT"; quantity: number; entry_price: number; stop_loss?: number | null; take_profit?: number | null; notes?: string }) =>
+    request<PaperPosition>("/paper-trading/positions", { method: "POST", body: JSON.stringify(payload) }),
+  mark: (symbol: string, price: number) =>
+    request<PaperPosition[]>( "/paper-trading/mark", { method: "POST", body: JSON.stringify({ symbol, price }) }),
+  close: (id: string, exit_price: number) =>
+    request<PaperPosition>(`/paper-trading/positions/${id}/close`, { method: "POST", body: JSON.stringify({ exit_price }) }),
 };
