@@ -2,7 +2,7 @@ import pytest
 
 from app.schemas.backtest import Candle
 from app.schemas.pine_runtime import PineBacktestRequest
-from app.services.pine_runtime import PineSubsetError, execute_pine_subset
+from app.services.pine_runtime import execute_pine_subset, PineSubsetError
 
 
 SOURCE = """//@version=6
