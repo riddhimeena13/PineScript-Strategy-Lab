@@ -1,6 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
-from fastapi.responses import RedirectResponse
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
+import hmac
 from starlette.concurrency import run_in_threadpool
 
 from app.core.config import get_settings
@@ -17,9 +17,19 @@ from app.services.zerodha_auth import (
 router = APIRouter(prefix="/zerodha", tags=["zerodha-auth"])
 
 
-@router.get("/login")
+async def require_dashboard_token(
+    authorization: str | None = Header(default=None),
+) -> None:
+    expected = get_settings().zerodha_dashboard_token
+    if not expected:
+        raise HTTPException(status_code=503, detail="ZERODHA_DASHBOARD_TOKEN is not configured.")
+    if not authorization or not hmac.compare_digest(authorization, f"Bearer {expected}"):
+        raise HTTPException(status_code=401, detail="Dashboard access token is missing or invalid.")
+
+
+@router.post("/login", dependencies=[Depends(require_dashboard_token)])
 async def login():
-    return RedirectResponse(create_login_url(), status_code=302)
+    return {"login_url": create_login_url()}
 
 
 @router.get("/callback")
@@ -48,7 +58,7 @@ async def callback(
 
 
 @router.get("/status")
-async def connection_status(session: AsyncSession = Depends(get_db)):  # noqa: B008
+async def connection_status(\n    session: AsyncSession = Depends(get_db),  # noqa: B008\n    _: None = Depends(require_dashboard_token),\n):
     settings = get_settings()
     configured = bool(
         settings.zerodha_api_key
@@ -102,7 +112,7 @@ async def connection_status(session: AsyncSession = Depends(get_db)):  # noqa: B
 
 
 @router.post("/refresh")
-async def refresh_session(session: AsyncSession = Depends(get_db)):  # noqa: B008
+async def refresh_session(\n    session: AsyncSession = Depends(get_db),  # noqa: B008\n    _: None = Depends(require_dashboard_token),\n):
     settings = get_settings()
     token_data = await load_session(session)
     if not token_data:
@@ -126,6 +136,6 @@ async def refresh_session(session: AsyncSession = Depends(get_db)):  # noqa: B00
 
 
 @router.delete("/session")
-async def disconnect(session: AsyncSession = Depends(get_db)):  # noqa: B008
+async def disconnect(\n    session: AsyncSession = Depends(get_db),  # noqa: B008\n    _: None = Depends(require_dashboard_token),\n):
     await clear_session(session)
     return {"connected": False, "message": "Saved Zerodha session removed."}
