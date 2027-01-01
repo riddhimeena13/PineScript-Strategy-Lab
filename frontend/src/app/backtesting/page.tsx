@@ -35,7 +35,9 @@ export default function BacktestingPage() {
   const [toDate, setToDate] = useState("2026-12-31T15:30");
   const [interval, setInterval] = useState("5minute");
   const [loadingCandles, setLoadingCandles] = useState(false);
-  const [usePineRuntime, setUsePineRuntime] = useState(true);\n  const [pineSource, setPineSource] = useState(pineExample);\n  const [fastEma, setFastEma] = useState(9);
+  const [usePineRuntime, setUsePineRuntime] = useState(true);
+  const [pineSource, setPineSource] = useState(pineExample);
+  const [fastEma, setFastEma] = useState(9);
   const [slowEma, setSlowEma] = useState(21);
   const [stopLoss, setStopLoss] = useState(1);
   const [takeProfit, setTakeProfit] = useState(2);
