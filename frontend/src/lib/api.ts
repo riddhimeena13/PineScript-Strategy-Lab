@@ -43,7 +43,8 @@ export const strategyApi = {
     request<StrategyDetail>("/strategies", { method: "POST", body: JSON.stringify(payload) }),
   update: (id: string, payload: { name: string; description: string | null }) =>
     request<Strategy>(`/strategies/${id}`, { method: "PUT", body: JSON.stringify(payload) }),
-  versions: (id: string) => request<StrategyVersion[]>(`/strategies/${id}/versions`),\n  saveVersion: (id: string, pine_source: string) =>
+  versions: (id: string) => request<StrategyVersion[]>(`/strategies/${id}/versions`),
+  saveVersion: (id: string, pine_source: string) =>
     request<StrategyVersion>(`/strategies/${id}/versions`, {
       method: "POST", body: JSON.stringify({ pine_source }),
     }),
