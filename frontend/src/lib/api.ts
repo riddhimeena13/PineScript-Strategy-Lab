@@ -23,6 +23,15 @@ export type StrategyVersion = {
 export type StrategyDetail = Strategy & { latest_version: StrategyVersion | null };
 export type CompilerDiagnostic = { severity: string; code: string; message: string; line: number; column: number };
 export type CompileResult = { valid: boolean; language_version: string | null; script_type: string | null; diagnostics: CompilerDiagnostic[]; compiler_stage: string };
+export type BacktestCandle = { timestamp: string; open: number; high: number; low: number; close: number };
+export type BacktestRequest = { candles: BacktestCandle[]; fast_ema?: number; slow_ema?: number; rsi_length?: number; rsi_filter?: boolean; stop_loss_pct?: number; take_profit_pct?: number; quantity?: number; initial_capital?: number };
+export type BacktestResult = { engine: string; mode: string; total_trades: number; winning_trades: number; losing_trades: number; win_rate_pct: number; net_pnl: number; ending_capital: number; max_drawdown_pct: number; trades: { side: string; entry_time: string; exit_time: string; entry_price: number; exit_price: number; quantity: number; pnl: number; exit_reason: string }[] };
+
+export const backtestApi = {
+  run: (payload: BacktestRequest) => request<BacktestResult>("/backtest/run", {
+    method: "POST", body: JSON.stringify(payload),
+  }),
+};
 
 export const compilerApi = {
   validate: (pine_source: string) => request<CompileResult>("/compiler/validate", {
