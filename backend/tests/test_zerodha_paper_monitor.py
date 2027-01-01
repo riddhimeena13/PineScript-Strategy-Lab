@@ -63,3 +63,30 @@ def test_exhausted_reconnect_marks_monitor_disconnected_and_can_be_cleared():
     assert monitor._ticker is None
     assert monitor.status()["subscribed_symbols"] == []
 
+from datetime import UTC, datetime, timedelta
+
+from app.services.zerodha_paper_monitor import is_newer_tick
+
+
+def test_accepts_first_tick():
+    incoming = datetime.now(UTC)
+    assert is_newer_tick(None, incoming) is True
+
+
+def test_rejects_duplicate_timestamp():
+    timestamp = datetime.now(UTC)
+    assert is_newer_tick(timestamp, timestamp) is False
+
+
+def test_rejects_out_of_order_timestamp():
+    timestamp = datetime.now(UTC)
+    assert is_newer_tick(timestamp, timestamp - timedelta(seconds=1)) is False
+
+
+def test_accepts_newer_timestamp():
+    timestamp = datetime.now(UTC)
+    assert is_newer_tick(timestamp, timestamp + timedelta(seconds=1)) is True
+
+
+def test_accepts_tick_without_broker_timestamp():
+    assert is_newer_tick(datetime.now(UTC), None) is True
