@@ -102,6 +102,10 @@ def _legacy(payload: PineBacktestRequest) -> PineBacktestResponse:
         raise PineSubsetError("Only Pine Script v6 source is supported.")
     if not re.search(r"\bstrategy\s*\(", cleaned) or len(ema) != 2 or len(cross) != 2:
         raise PineSubsetError("Unsupported Pine source. Use GOLD WAVE PRO v3.0 or the supported two-EMA strategy subset.")
+    if "plot(" in cleaned or "plot (" in cleaned:
+        raise PineSubsetError("Unsupported Pine statement: plot()")
+    if cleaned.count("strategy.entry(") != 1 or cleaned.count("strategy.close(") != 1:
+        raise PineSubsetError("Supported subset requires one conditional long entry and one conditional close.")
     names = {n: int(v) for n, v in ema}
     if len(names) != 2 or any(a not in names or b not in names for _, _, a, b in cross):
         raise PineSubsetError("Legacy EMA cross signals must reference two declared EMA variables.")
