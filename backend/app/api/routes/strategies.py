@@ -27,7 +27,7 @@ router = APIRouter(prefix="/strategies", tags=["strategies"])
 
 
 @router.get("", response_model=list[StrategyRead])
-async def get_strategies(session: AsyncSession = Depends(get_db)  # noqa: B008) -> list[StrategyRead]:
+async def get_strategies(session: AsyncSession = Depends(get_db)) -> list[StrategyRead]:  # noqa: B008
     return await list_strategies(session)
 
 
