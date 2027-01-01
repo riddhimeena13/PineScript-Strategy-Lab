@@ -13,7 +13,19 @@ class FakeKite:
              "segment": "NFO-FUT", "instrument_type": "FUT", "lot_size": 250},
         ]
 
-    def historical_data(self, token, start, end, interval, continuous=False, oi=False):
+
+    def quote(self, instruments):
+        assert instruments == ["NSE:RELIANCE"]
+        return {
+            "NSE:RELIANCE": {
+                "instrument_token": 123,
+                "last_price": 2500.5,
+                "volume": 1200,
+                "last_trade_time": datetime(2026, 12, 1, 10, 0),
+                "ohlc": {"open": 2480, "high": 2510, "low": 2470, "close": 2495},
+            }
+        }
+\n    def historical_data(self, token, start, end, interval, continuous=False, oi=False):
         assert token == 123
         assert interval == "5minute"
         assert continuous is False and oi is False
@@ -49,3 +61,29 @@ def test_instrument_query_requires_two_characters():
     adapter = ZerodhaMarketData()
 
     assert adapter.search_instruments("R") == []
+
+
+
+def test_quote_returns_normalized_read_only_snapshot(monkeypatch):
+    adapter = ZerodhaMarketData()
+    monkeypatch.setattr(adapter, "_client", lambda access_token=None: FakeKite())
+
+    quote = adapter.quote("reliance")
+
+    assert quote["tradingsymbol"] == "RELIANCE"
+    assert quote["last_price"] == 2500.5
+    assert quote["ohlc"]["high"] == 2510.0
+    assert quote["volume"] == 1200
+    assert quote["last_trade_time"] == "2026-12-01T10:00:00"
+
+
+def test_quote_rejects_unsupported_exchange_and_invalid_symbol(monkeypatch):
+    adapter = ZerodhaMarketData()
+    monkeypatch.setattr(adapter, "_client", lambda access_token=None: FakeKite())
+
+    import pytest
+
+    with pytest.raises(ValueError, match="Only NSE"):
+        adapter.quote("RELIANCE", exchange="NFO")
+    with pytest.raises(ValueError, match="Invalid NSE"):
+        adapter.quote("RELIANCE/../../")
