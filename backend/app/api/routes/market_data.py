@@ -29,8 +29,8 @@ async def search_instruments(
 @router.get("/historical")
 async def get_historical_candles(
     instrument_token: int = Query(gt=0),
-    from_date: datetime = Query(),
-    to_date: datetime = Query(),
+    from_date: datetime = Query(),  # noqa: B008
+    to_date: datetime = Query(),  # noqa: B008
     interval: str = Query(default="5minute"),
 ):
     if from_date >= to_date:
