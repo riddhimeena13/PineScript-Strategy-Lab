@@ -5,11 +5,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
 from app.schemas.paper_trading import (
-    PaperMarkPrice, PaperPositionClose, PaperPositionCreate,
-    PaperPositionRead, PaperSummary,
+    PaperMarkPrice,
+    PaperPositionClose,
+    PaperPositionCreate,
+    PaperPositionRead,
+    PaperSummary,
 )
 from app.services.paper_trading import (
-    close_position, create_position, get_summary, list_positions, mark_symbol,
+    close_position,
+    create_position,
+    get_summary,
+    list_positions,
+    mark_symbol,
 )
 
 router = APIRouter(prefix="/paper-trading", tags=["paper-trading"])
