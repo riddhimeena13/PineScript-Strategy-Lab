@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft, ChartNoAxesCombined, CircleAlert, Play, ShieldCheck } from "lucide-react";
-import { backtestApi, marketDataApi, type BacktestCandle, type BacktestResult, type ZerodhaInstrument } from "@/lib/api";
+import { backtestApi, marketDataApi, strategyApi, type BacktestCandle, type BacktestResult, type Strategy, type ZerodhaInstrument } from "@/lib/api";
 
 const example = [
   { timestamp: "2026-01-05T09:15:00+05:30", open: 100, high: 103, low: 99, close: 102 },
@@ -37,6 +37,9 @@ export default function BacktestingPage() {
   const [loadingCandles, setLoadingCandles] = useState(false);
   const [usePineRuntime, setUsePineRuntime] = useState(true);
   const [pineSource, setPineSource] = useState(pineExample);
+  const [savedStrategies, setSavedStrategies] = useState<Strategy[]>([]);
+  const [selectedStrategyId, setSelectedStrategyId] = useState("");
+  const [loadingStrategy, setLoadingStrategy] = useState(false);
   const [fastEma, setFastEma] = useState(9);
   const [slowEma, setSlowEma] = useState(21);
   const [stopLoss, setStopLoss] = useState(1);
@@ -46,6 +49,23 @@ export default function BacktestingPage() {
   const [running, setRunning] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<BacktestResult | null>(null);
+
+  useEffect(() => {
+    strategyApi.list().then(setSavedStrategies).catch(e => setError(e instanceof Error ? e.message : "Unable to load saved strategies."));
+  }, []);
+
+  async function loadSavedStrategy(id: string) {
+    setSelectedStrategyId(id);
+    if (!id) return;
+    setLoadingStrategy(true); setError(""); setResult(null);
+    try {
+      const detail = await strategyApi.get(id);
+      if (!detail.latest_version?.pine_source) throw new Error("Selected strategy has no saved Pine source version.");
+      setPineSource(detail.latest_version.pine_source);
+      setUsePineRuntime(true);
+    } catch (e) { setError(e instanceof Error ? e.message : "Unable to load strategy source."); }
+    finally { setLoadingStrategy(false); }
+  }
 
   async function searchSymbols() {
     setError("");
@@ -72,12 +92,13 @@ export default function BacktestingPage() {
     try {
       const candles = JSON.parse(raw) as BacktestCandle[];
       if (!Array.isArray(candles)) throw new Error("Candle input must be a JSON array.");
-      const output = await backtestApi.run({
-        candles, fast_ema: fastEma, slow_ema: slowEma,
-        stop_loss_pct: stopLoss, take_profit_pct: takeProfit,
-        initial_capital: capital, quantity,
-      });
-      setResult(output);
+      if (usePineRuntime) {
+        const pine = await backtestApi.runPine({ pine_source: pineSource, candles, stop_loss_pct: stopLoss, take_profit_pct: takeProfit, initial_capital: capital, quantity });
+        setResult({ engine: pine.runtime, mode: "Pine subset · paper", total_trades: pine.total_trades, winning_trades: pine.winning_trades, losing_trades: pine.losing_trades, win_rate_pct: pine.win_rate_pct, net_pnl: pine.net_pnl, ending_capital: pine.ending_capital, max_drawdown_pct: pine.max_drawdown_pct, trades: pine.trades });
+      } else {
+        const output = await backtestApi.run({ candles, fast_ema: fastEma, slow_ema: slowEma, stop_loss_pct: stopLoss, take_profit_pct: takeProfit, initial_capital: capital, quantity });
+        setResult(output);
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Backtest request failed.");
     } finally { setRunning(false); }
@@ -92,7 +113,7 @@ export default function BacktestingPage() {
       <div className="mx-auto max-w-7xl space-y-5 p-5 md:p-8">
         <div className="rounded-xl border border-amber-400/20 bg-amber-400/5 p-4 text-sm leading-6 text-amber-100/80">
           <strong className="text-amber-200">Engine v1 · EMA crossover</strong><br/>
-          This simulator currently runs a fixed EMA crossover model, not the Pine Script code in the editor. Fetch real historical OHLC candles from Zerodha above, or paste your own verified data. The prefilled sample rows are illustrative only and are not market data.
+          Pine mode executes only the documented supported Pine subset in a paper simulator. Legacy EMA mode is available when Pine mode is disabled. Sample candles are illustrative only.
         </div>
         <section className="rounded-2xl border border-white/10 bg-[#111827] p-5">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-semibold">Zerodha historical data</h2><p className="mt-1 text-xs text-slate-500">Search NSE symbols automatically; no instrument token entry needed.</p></div><span className="text-xs text-slate-500">Read-only market data</span></div>
@@ -104,9 +125,10 @@ export default function BacktestingPage() {
         </section>
         <section className="rounded-2xl border border-white/10 bg-[#111827] p-5">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-            <div><h2 className="font-semibold">Pine Script source</h2><p className="mt-1 text-xs text-slate-500">Paste the strategy source you want to simulate.</p></div>
+            <div><h2 className="font-semibold">Pine Script source</h2><p className="mt-1 text-xs text-slate-500">Select a saved strategy or edit/paste its source.</p></div>
             <label className="flex items-center gap-2 text-xs text-blue-200"><input type="checkbox" checked={usePineRuntime} onChange={e=>setUsePineRuntime(e.target.checked)} /> Run Pine subset</label>
           </div>
+          <div className="mb-3 flex flex-wrap items-center gap-3"><label className="text-xs text-slate-400">Saved strategy<select value={selectedStrategyId} onChange={e=>void loadSavedStrategy(e.target.value)} disabled={loadingStrategy} className="ml-2 rounded-lg border border-white/10 bg-[#090d16] px-3 py-2 text-sm text-slate-200"><option value="">Use editor source</option>{savedStrategies.map(item=><option key={item.id} value={item.id}>{item.name} · {item.status}</option>)}</select></label>{loadingStrategy && <span className="text-xs text-blue-300">Loading latest version…</span>}</div>
           <textarea value={pineSource} onChange={e=>setPineSource(e.target.value)} spellCheck={false} disabled={!usePineRuntime} className="min-h-[230px] w-full rounded-xl border border-white/10 bg-[#090d16] p-4 font-mono text-xs leading-6 text-slate-200 outline-none focus:border-blue-400/50 disabled:opacity-40"/>
           <p className="mt-2 text-xs text-slate-500">Supported: strategy(), two ta.ema(close, length) variables, crossover/crossunder signals, strategy.entry long and strategy.close. Other Pine syntax returns a validation error.</p>
         </section>
