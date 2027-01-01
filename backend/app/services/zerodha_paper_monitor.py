@@ -109,7 +109,7 @@ class ZerodhaPaperMonitor:
                             await self._sync_subscriptions(symbols, token)
             except asyncio.CancelledError:
                 raise
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 logger.exception("Zerodha paper monitor supervisor error")
                 self._record_error(str(exc))
             await asyncio.sleep(self.poll_seconds)
@@ -149,7 +149,7 @@ class ZerodhaPaperMonitor:
                 self._ticker = ticker
                 self._subscribed.clear()
             await asyncio.to_thread(ticker.connect, threaded=True)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             self._close_ticker()
             self._record_error(f"Unable to start Zerodha WebSocket: {exc}")
 
@@ -170,7 +170,7 @@ class ZerodhaPaperMonitor:
                 with self._ticker_lock:
                     self._symbol_to_token.update(token_map)
                     self._token_to_symbol.update({v: k for k, v in token_map.items()})
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001
                 self._record_error(f"Unable to refresh NSE instrument master: {exc}")
                 return
 
@@ -195,7 +195,7 @@ class ZerodhaPaperMonitor:
                 self._subscribed = wanted
                 if not unknown:
                     self._last_error = None
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             self._record_error(f"WebSocket subscription update failed: {exc}")
 
     def _on_connect(self, ws: Any, response: Any) -> None:
