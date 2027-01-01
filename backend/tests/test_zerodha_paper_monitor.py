@@ -123,7 +123,7 @@ def test_schedule_tick_rejects_duplicate_and_out_of_order_ticks(monkeypatch):
     monitor = ZerodhaPaperMonitor()
     accepted_prices = []
 
-    async def fake_apply_tick(token, price):
+    async def fake_apply_tick(token, price, broker_timestamp=None):
         accepted_prices.append(price)
 
     monkeypatch.setattr(monitor, "_apply_tick", fake_apply_tick)
@@ -152,7 +152,7 @@ def test_simulated_websocket_filters_ticks_independently(monkeypatch):
     monitor = ZerodhaPaperMonitor()
     accepted = []
 
-    async def fake_apply_tick(token, price):
+    async def fake_apply_tick(token, price, broker_timestamp=None):
         await asyncio.sleep(0.01)
         accepted.append((token, price))
 
@@ -187,3 +187,40 @@ def test_simulated_websocket_filters_ticks_independently(monkeypatch):
         (738561, Decimal("102")),
         (2953217, Decimal("200")),
     ]
+
+
+def test_failed_tick_does_not_commit_broker_timestamp(monkeypatch):
+    monitor = ZerodhaPaperMonitor()
+    monitor._token_to_symbol = {738561: "RELIANCE"}
+    timestamp = datetime(2027, 1, 1, 10, 0, tzinfo=UTC)
+    attempts = 0
+
+    class FakeSessionContext:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, exc_type, exc, tb):
+            return False
+
+    def fake_session_local():
+        return FakeSessionContext()
+
+    async def fake_mark_symbol(session, symbol, price):
+        nonlocal attempts
+        attempts += 1
+        if attempts == 1:
+            raise RuntimeError("temporary database failure")
+        return []
+
+    monkeypatch.setattr("app.services.zerodha_paper_monitor.SessionLocal", fake_session_local)
+    monkeypatch.setattr("app.services.zerodha_paper_monitor.mark_symbol", fake_mark_symbol)
+
+    async def exercise():
+        await monitor._apply_tick(738561, Decimal("100"), timestamp)
+        assert 738561 not in monitor._last_broker_timestamp_by_token
+        await monitor._apply_tick(738561, Decimal("100"), timestamp)
+
+    asyncio.run(exercise())
+
+    assert attempts == 2
+    assert monitor._last_broker_timestamp_by_token[738561] == timestamp
