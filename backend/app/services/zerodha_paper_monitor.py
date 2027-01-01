@@ -18,6 +18,25 @@ from app.services.zerodha_auth import get_active_access_token
 logger = logging.getLogger(__name__)
 
 
+def is_newer_tick(
+    previous: datetime | None,
+    incoming: datetime | None,
+) -> bool:
+    """Return whether a broker timestamp is strictly newer than the previous one.
+
+    Missing broker timestamps are accepted as unverified arrival-order ticks.
+    """
+    if incoming is None:
+        return True
+    if incoming.tzinfo is None:
+        incoming = incoming.replace(tzinfo=UTC)
+    if previous is None:
+        return True
+    if previous.tzinfo is None:
+        previous = previous.replace(tzinfo=UTC)
+    return incoming > previous
+
+
 def build_nse_equity_token_map(instruments: list[dict[str, Any]]) -> dict[str, int]:
     """Build an exact trading-symbol map for NSE cash-equity instruments only."""
     result: dict[str, int] = {}
