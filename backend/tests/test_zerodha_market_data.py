@@ -87,3 +87,39 @@ def test_quote_rejects_unsupported_exchange_and_invalid_symbol(monkeypatch):
         adapter.quote("RELIANCE", exchange="NFO")
     with pytest.raises(ValueError, match="Invalid NSE"):
         adapter.quote("RELIANCE/../../")
+
+
+
+def test_search_all_includes_active_mcx_gold_futures(monkeypatch):
+    from datetime import date
+
+    class MultiExchangeKite:
+        def instruments(self, exchange):
+            if exchange == "NSE":
+                return [{
+                    "instrument_token": 777,
+                    "tradingsymbol": "GOLDSTAR",
+                    "name": "Goldstar Power",
+                    "segment": "NSE",
+                    "instrument_type": "EQ",
+                    "lot_size": 1,
+                }]
+            assert exchange == "MCX"
+            return [{
+                "instrument_token": 888,
+                "tradingsymbol": "GOLD27FEBFUT",
+                "name": "GOLD",
+                "segment": "MCX-FUT",
+                "instrument_type": "FUT",
+                "lot_size": 100,
+                "expiry": date(2027, 2, 5),
+            }]
+
+    adapter = ZerodhaMarketData()
+    monkeypatch.setattr(adapter, "_client", lambda access_token=None: MultiExchangeKite())
+
+    results = adapter.search_instruments("GOLD", exchange="ALL")
+
+    assert any(item["exchange"] == "MCX" for item in results)
+    assert next(item for item in results if item["exchange"] == "MCX")["instrument_token"] == 888
+    assert next(item for item in results if item["exchange"] == "MCX")["instrument_type"] == "FUT"
