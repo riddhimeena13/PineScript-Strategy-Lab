@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.routes.compiler import router as compiler_router
 from app.api.routes.health import router as health_router
 from app.api.routes.strategies import router as strategies_router
 from app.core.config import get_settings
@@ -22,6 +23,7 @@ app.add_middleware(
 )
 
 app.include_router(health_router, prefix="/api")
+app.include_router(compiler_router, prefix="/api")
 app.include_router(strategies_router, prefix="/api")
 
 
