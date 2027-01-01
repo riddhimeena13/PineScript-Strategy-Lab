@@ -160,10 +160,10 @@ def _simulate(payload, signal_map, stop_map, t1_map, t2_map, runtime, features):
                     entry_price=round(entry, 4), exit_price=round(exit_price, 4), quantity=payload.quantity,
                     pnl=round(pnl, 2), exit_reason=reason))
                 position = None
-        if position is None and i in stop_map and i + 1 < len(candles):
+        if position is None and i in stop_map:
             side, entry, sl, t1, t2 = stop_map[i]
             position = {"side": side, "entry": entry, "sl": sl, "t1": t1, "t2": t2,
-                        "time": candles[i + 1].timestamp}
+                        "time": candles[i].timestamp}
         elif position is None and signal_map.get(i) in ("entry_long", "entry_short") and i + 1 < len(candles):
             side = "long" if signal_map[i] == "entry_long" else "short"
             entry = candles[i + 1].open
