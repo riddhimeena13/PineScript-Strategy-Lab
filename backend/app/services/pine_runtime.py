@@ -117,7 +117,7 @@ def execute_pine_subset(payload: PineBacktestRequest) -> PineBacktestResponse:
                 exit_price, reason = stop_price, "stop_loss"
             elif candle.high >= target_price:
                 exit_price, reason = target_price, "take_profit"
-            elif signal_by_index.get(index) == "close_long":
+            elif signal_by_index.get(index - 1) == "close_long":
                 exit_price, reason = candle.open, "pine_close_signal"
             if exit_price is not None:
                 pnl = (exit_price - entry) * payload.quantity
