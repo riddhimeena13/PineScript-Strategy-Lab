@@ -14,7 +14,7 @@ const navigation = [
   { label: "Live Paper Trading", icon: Radio },
   { label: "Stock Scanner", icon: ScanSearch },
   { label: "Analytics", icon: BarChart3 },
-  { label: "Zerodha Connection", icon: Cable },
+  { label: "Zerodha Connection", icon: Cable, href: "/settings/zerodha" },
   { label: "Global Settings", icon: Settings2 },
 ];
 const cards = [
