@@ -48,22 +48,33 @@ class ZerodhaMarketData:
         access_token: str | None = None,
     ) -> list[dict[str, Any]]:
         needle = query.strip().upper()
-        if len(needle) < 2:
+        normalized = re.sub(r"[^A-Z0-9]", "", needle)
+        if len(normalized) < 2:
             return []
 
         exchange = exchange.strip().upper()
-        if exchange not in {"NSE", "MCX", "ALL"}:
-            raise ValueError("Supported exchanges are NSE, MCX and ALL.")
+        if exchange not in {"NSE", "BSE", "MCX", "ALL"}:
+            raise ValueError("Supported exchanges are NSE, BSE, MCX and ALL.")
 
-        exchanges = ("NSE", "MCX") if exchange == "ALL" else (exchange,)
+        exchanges = ("NSE", "BSE", "MCX") if exchange == "ALL" else (exchange,)
+        aliases = {
+            "NIFTY50": ("NIFTY 50",),
+            "BANKNIFTY": ("NIFTY BANK", "BANK NIFTY"),
+            "NIFTYBANK": ("NIFTY BANK", "BANK NIFTY"),
+            "SENSEX": ("SENSEX",),
+        }
+        alias_terms = tuple(
+            re.sub(r"[^A-Z0-9]", "", alias) for alias in aliases.get(normalized, ())
+        )
         matches: list[dict[str, Any]] = []
         today = date.today()
         for market in exchanges:
             for item in self._exchange_instruments(market, access_token):
-                segment = str(item.get("segment") or "")
-                instrument_type = str(item.get("instrument_type") or "")
-                if market == "NSE":
-                    supported = segment == "NSE" and instrument_type == "EQ"
+                segment = str(item.get("segment") or "").upper()
+                instrument_type = str(item.get("instrument_type") or "").upper()
+                is_index = segment == "INDICES" or instrument_type == "INDEX"
+                if market in {"NSE", "BSE"}:
+                    supported = is_index or (segment == market and instrument_type == "EQ")
                 else:
                     expiry = item.get("expiry")
                     supported = segment.startswith("MCX") and instrument_type == "FUT"
@@ -71,9 +82,17 @@ class ZerodhaMarketData:
                         supported = supported and expiry.date() >= today
                     elif isinstance(expiry, date):
                         supported = supported and expiry >= today
+
                 symbol = str(item.get("tradingsymbol") or "")
                 name = str(item.get("name") or "")
-                if supported and (needle in symbol.upper() or needle in name.upper()):
+                symbol_key = re.sub(r"[^A-Z0-9]", "", symbol.upper())
+                name_key = re.sub(r"[^A-Z0-9]", "", name.upper())
+                matched = (
+                    normalized in symbol_key
+                    or normalized in name_key
+                    or any(term in symbol_key or term in name_key for term in alias_terms)
+                )
+                if supported and matched:
                     expiry = item.get("expiry")
                     matches.append({
                         "instrument_token": int(item["instrument_token"]),
@@ -82,13 +101,13 @@ class ZerodhaMarketData:
                         "exchange": market,
                         "lot_size": int(item.get("lot_size") or 1),
                         "expiry": expiry.isoformat() if hasattr(expiry, "isoformat") else None,
-                        "instrument_type": instrument_type,
+                        "instrument_type": "INDEX" if is_index else instrument_type,
                     })
 
-        # Exact symbols first, then active commodity contracts with the nearest expiry.
         matches.sort(key=lambda item: (
             item["tradingsymbol"].upper() != needle,
-            item["exchange"] != "MCX" if needle in {"GOLD", "SILVER", "CRUDEOIL", "NATURALGAS"} else False,
+            item["instrument_type"] != "INDEX" if normalized in {"NIFTY50", "BANKNIFTY", "NIFTYBANK", "SENSEX"} else False,
+            item["exchange"] != "MCX" if normalized in {"GOLD", "SILVER", "CRUDEOIL", "NATURALGAS"} else False,
             item["expiry"] or "9999-12-31",
             item["tradingsymbol"],
         ))
@@ -103,9 +122,9 @@ class ZerodhaMarketData:
         """Return one read-only quote snapshot for a selected instrument."""
         symbol = tradingsymbol.strip().upper()
         exchange = exchange.strip().upper()
-        if exchange not in {"NSE", "MCX"}:
-            raise ValueError("Only NSE and MCX quotes are enabled.")
-        if not re.fullmatch(r"[A-Z0-9&_-]{1,30}", symbol):
+        if exchange not in {"NSE", "BSE", "MCX"}:
+            raise ValueError("Only NSE, BSE and MCX quotes are enabled.")
+        if not re.fullmatch(r"[A-Z0-9& _-]{1,30}", symbol):
             raise ValueError(f"Invalid {exchange} trading symbol.")
         key = f"{exchange}:{symbol}"
         result = self._client(access_token).quote([key])
