@@ -59,4 +59,6 @@ class StrategyVersion(Base):
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
 
-    strategy: Mapped[Strategy] = relationship(back_populates="versions")
+    strategy: Mapped[Strategy] = relationship(
+        back_populates="versions", foreign_keys=[strategy_id]
+    )
