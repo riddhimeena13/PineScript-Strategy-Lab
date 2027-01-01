@@ -103,8 +103,13 @@ class ZerodhaPaperMonitor:
                         if not token:
                             self._state = "waiting_for_zerodha_login"
                             self._last_error = "Connect Zerodha to start live paper monitoring."
-                        elif self._ticker is None:
-                            await self._connect(token)
+                        else:
+                            # KiteTicker keeps its object after reconnect attempts are exhausted.
+                            # Discard it so the supervisor can create a fresh connection.
+                            if self._state == "disconnected":
+                                self._close_ticker()
+                            if self._ticker is None:
+                                await self._connect(token)
                         if self._ticker is not None and self._state == "connected":
                             await self._sync_subscriptions(symbols, token)
             except asyncio.CancelledError:
