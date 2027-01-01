@@ -21,6 +21,14 @@ export type StrategyVersion = {
 };
 
 export type StrategyDetail = Strategy & { latest_version: StrategyVersion | null };
+export type CompilerDiagnostic = { severity: string; code: string; message: string; line: number; column: number };
+export type CompileResult = { valid: boolean; language_version: string | null; script_type: string | null; diagnostics: CompilerDiagnostic[]; compiler_stage: string };
+
+export const compilerApi = {
+  validate: (pine_source: string) => request<CompileResult>("/compiler/validate", {
+    method: "POST", body: JSON.stringify({ pine_source }),
+  }),
+};
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${API_BASE}/api${path}`, {
