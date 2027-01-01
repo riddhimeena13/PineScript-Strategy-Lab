@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     zerodha_redirect_url: str = ""
     zerodha_token_encryption_key: str = ""
     zerodha_oauth_state_secret: str = ""
+    zerodha_dashboard_token: str = ""
 
 
 @lru_cache
