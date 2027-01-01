@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, RefreshCw, ShieldCheck, TrendingUp, Wallet } from "lucide-react";
-import { marketDataApi, paperTradingApi, type PaperPosition, type PaperSummary } from "@/lib/api";
+import { marketDataApi, paperTradingApi, type PaperPosition, type PaperSummary, type PaperStreamStatus } from "@/lib/api";
 
 const money = (value: string | number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(Number(value));
 const numberOrNull = (value: string) => value.trim() === "" ? null : Number(value);
@@ -17,6 +17,7 @@ export default function PaperTradingPage() {
   const [takeProfit, setTakeProfit] = useState("");
   const [quotePrice, setQuotePrice] = useState<number | null>(null);
   const [summary, setSummary] = useState<PaperSummary | null>(null);
+  const [streamStatus, setStreamStatus] = useState<PaperStreamStatus | null>(null);
   const [positions, setPositions] = useState<PaperPosition[]>([]);
   const [filter, setFilter] = useState<"all" | "open" | "closed">("all");
   const [busy, setBusy] = useState(false);
@@ -37,6 +38,22 @@ export default function PaperTradingPage() {
   }, [filter]);
 
   useEffect(() => { void refresh(); }, [refresh]);
+
+  useEffect(() => {
+    let active = true;
+    const poll = async () => {
+      try {
+        const status = await paperTradingApi.streamStatus();
+        if (active) setStreamStatus(status);
+        await refresh();
+      } catch {
+        // Keep the last known dashboard state while the API is temporarily unavailable.
+      }
+    };
+    void poll();
+    const timer = window.setInterval(() => void poll(), 3000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [refresh]);
 
   async function fetchQuote() {
     setBusy(true); setError(""); setNotice("");
@@ -93,8 +110,19 @@ export default function PaperTradingPage() {
         <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/5 px-3 py-2 text-xs text-emerald-200"><ShieldCheck size={14}/> Virtual orders only</span>
       </header>
       <div className="mx-auto max-w-7xl space-y-5 p-5 md:p-8">
-        <div className="rounded-xl border border-amber-400/20 bg-amber-400/5 p-4 text-sm leading-6 text-amber-100/80">
-          Paper Trading v1 stores virtual positions in PostgreSQL. Zerodha integration is read-only: quote snapshots are manual and SL/Target checks occur only when a price is submitted. No broker order is placed and this is not continuous streaming.
+        <div className={`rounded-xl border p-4 text-sm leading-6 ${streamStatus?.connected ? "border-emerald-400/20 bg-emerald-400/5 text-emerald-100/90" : "border-amber-400/20 bg-amber-400/5 text-amber-100/80"}`}>
+          {streamStatus?.connected ? (
+            <>
+              <p className="font-semibold">Live Zerodha WebSocket streaming is active.</p>
+              <p>Subscribed symbols: {streamStatus.subscribed_symbols.length ? streamStatus.subscribed_symbols.join(", ") : "None"} · Last tick: {streamStatus.last_tick_at ? new Date(streamStatus.last_tick_at).toLocaleTimeString("en-IN") : "Waiting for first tick"}.</p>
+              <p>Paper positions and P&amp;L update automatically from live ticks. SL/Target checks run on incoming ticks. No broker order is placed; this is paper-only.</p>
+            </>
+          ) : (
+            <>
+              <p className="font-semibold">Live WebSocket is not connected.</p>
+              <p>Paper positions remain virtual. {streamStatus?.last_error ? `Last error: ${streamStatus.last_error}` : "Check the Zerodha session and backend connection. Automatic live price updates are currently unavailable."}</p>
+            </>
+          )}
         </div>
         {summary && <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {[

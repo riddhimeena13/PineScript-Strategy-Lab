@@ -34,6 +34,7 @@ export type HistoricalCandleResponse = { instrument_token: number; interval: str
 export type QuoteSnapshot = { exchange: string; tradingsymbol: string; instrument_token: number; last_price: number; volume: number; last_trade_time: string | null; ohlc: { open?: number; high?: number; low?: number; close?: number } };
 export type PaperPosition = { id: string; symbol: string; side: "LONG" | "SHORT"; quantity: string; entry_price: string; last_price: string; stop_loss: string | null; take_profit: string | null; status: "open" | "closed"; exit_price: string | null; realized_pnl: string | null; unrealized_pnl: string; exit_reason: string | null; notes: string | null; opened_at: string; closed_at: string | null };
 export type PaperSummary = { total_positions: number; open_positions: number; closed_positions: number; realized_pnl: string; unrealized_pnl: string; net_pnl: string };
+export type PaperStreamStatus = { state: string; connected: boolean; subscribed_symbols: string[]; last_tick_at: string | null; last_error: string | null; last_error_at: string | null; mode: "paper_only" };
 export const marketDataApi = {
   searchInstruments: (q: string) => request<ZerodhaInstrument[]>(`/market-data/instruments?q=${encodeURIComponent(q)}&exchange=NSE`),
   historical: (instrument_token: number, from_date: string, to_date: string, interval: string) =>
@@ -88,6 +89,7 @@ export const strategyApi = {
 
 export const paperTradingApi = {
   summary: () => request<PaperSummary>("/paper-trading/summary"),
+  streamStatus: () => request<PaperStreamStatus>("/paper-trading/stream/status"),
   positions: (status?: "open" | "closed") => request<PaperPosition[]>(`/paper-trading/positions${status ? `?status=${status}` : ""}`),
   open: (payload: { symbol: string; side: "LONG" | "SHORT"; quantity: number; entry_price: number; stop_loss?: number | null; take_profit?: number | null; notes?: string }) =>
     request<PaperPosition>("/paper-trading/positions", { method: "POST", body: JSON.stringify(payload) }),

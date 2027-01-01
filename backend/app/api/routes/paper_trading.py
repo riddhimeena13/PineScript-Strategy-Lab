@@ -18,6 +18,7 @@ from app.services.paper_trading import (
     list_positions,
     mark_symbol,
 )
+from app.services.zerodha_paper_monitor import zerodha_paper_monitor
 
 router = APIRouter(prefix="/paper-trading", tags=["paper-trading"])
 
@@ -25,6 +26,11 @@ router = APIRouter(prefix="/paper-trading", tags=["paper-trading"])
 @router.get("/summary", response_model=PaperSummary)
 async def summary(session: AsyncSession = Depends(get_db)) -> dict:  # noqa: B008
     return await get_summary(session)
+
+
+@router.get("/stream/status")
+async def stream_status() -> dict:
+    return zerodha_paper_monitor.status()
 
 
 @router.get("/positions", response_model=list[PaperPositionRead])
