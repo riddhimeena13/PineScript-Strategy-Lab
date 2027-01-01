@@ -121,7 +121,7 @@ export default function BacktestingPage() {
     try {
       const data = await marketDataApi.historical(selectedInstrument.instrument_token, fromDate.replace("T", " ") + ":00+05:30", toDate.replace("T", " ") + ":00+05:30", interval);
       if (data.candles.length < 3) throw new Error("Zerodha returned fewer than 3 candles for this range.");
-      setRaw(JSON.stringify(data.candles.map(({timestamp,open,high,low,close})=>({timestamp,open,high,low,close})), null, 2));
+      setRaw(JSON.stringify(data.candles.map(({timestamp,open,high,low,close,volume})=>({timestamp,open,high,low,close,volume})), null, 2));
       setMessageForData(`${selectedInstrument.tradingsymbol}: loaded ${data.candles.length} ${interval} candles from Zerodha.`);
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to load historical candles."); }
     finally { setLoadingCandles(false); }
