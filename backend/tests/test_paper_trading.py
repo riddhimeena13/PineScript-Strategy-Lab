@@ -8,9 +8,9 @@ from app.services.paper_trading import calculate_pnl
 
 
 def test_long_and_short_pnl_are_calculated_correctly():
-    assert calculate_pnl("LONG", Decimal("2"), Decimal("100"), Decimal("110")) == Decimal("20")
-    assert calculate_pnl("SHORT", Decimal("2"), Decimal("100"), Decimal("90")) == Decimal("20")
-    assert calculate_pnl("LONG", Decimal("1"), Decimal("100"), Decimal("95")) == Decimal("-5")
+    assert calculate_pnl("LONG", Decimal(2), Decimal(100), Decimal(110)) == Decimal(20)
+    assert calculate_pnl("SHORT", Decimal(2), Decimal(100), Decimal(90)) == Decimal(20)
+    assert calculate_pnl("LONG", Decimal(1), Decimal(100), Decimal(95)) == Decimal(-5)
 
 
 def test_long_position_requires_protective_levels_on_correct_sides():
