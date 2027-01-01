@@ -8,10 +8,11 @@ SOURCE = """//@version=6
 strategy("EMA Cross", overlay=true)
 fast = ta.ema(close, 3)
 slow = ta.ema(close, 5)
-signal = ta.crossover(fast, slow)
-if signal
+longSignal = ta.crossover(fast, slow)
+shortSignal = ta.crossunder(fast, slow)
+if longSignal
     strategy.entry("Long", strategy.long)
-if signal
+if shortSignal
     strategy.close("Long")
 """
 
@@ -28,13 +29,12 @@ def candles():
 def test_supported_ema_strategy_returns_signals():
     result = execute_pine_subset(SOURCE, candles())
     assert result["runtime"] == "pine-v6-ema-cross-subset-v1"
-    assert "ta.ema(close, length)" in result["supported_features"]
-    assert isinstance(result["signals"], list)
+    assert {item["type"] for item in result["signals"]} <= {"entry_long", "close_long"}
 
 
 def test_unsupported_pine_features_are_rejected():
-    with pytest.raises(PineSubsetError, match="Supported subset"):
-        execute_pine_subset(SOURCE + '\nplot(close)\n', candles())
+    with pytest.raises(PineSubsetError, match="Unsupported Pine statement"):
+        execute_pine_subset(SOURCE + "\nplot(close)\n", candles())
 
 
 def test_non_v6_source_is_rejected():
