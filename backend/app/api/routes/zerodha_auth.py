@@ -58,30 +58,47 @@ async def connection_status(session: AsyncSession = Depends(get_db)):  # noqa: B
         and settings.zerodha_oauth_state_secret
     )
     if not configured:
-        return {"configured": False, "connected": False, "refresh_supported": False,
-                "message": "Complete backend Zerodha configuration first."}
+        return {
+            "configured": False,
+            "connected": False,
+            "refresh_supported": False,
+            "message": "Complete backend Zerodha configuration first.",
+        }
     token_data = await load_session(session)
     if not token_data:
-        return {"configured": True, "connected": False, "refresh_supported": False,
-                "message": "Connect your Zerodha account to continue."}
+        return {
+            "configured": True,
+            "connected": False,
+            "refresh_supported": False,
+            "message": "Connect your Zerodha account to continue.",
+        }
     from kiteconnect import KiteConnect
 
-    access_token = await get_active_access_token(session)
-\n    def check_profile():
-        kite = KiteConnect(api_key=settings.zerodha_api_key)
-        kite.set_access_token(access_token)
-        return kite.profile()
-
     try:
+        access_token = await get_active_access_token(session)
+
+        def check_profile():
+            kite = KiteConnect(api_key=settings.zerodha_api_key)
+            kite.set_access_token(access_token)
+            return kite.profile()
+
         profile = await run_in_threadpool(check_profile)
-        return {"configured": True, "connected": True,
-                "refresh_supported": bool(token_data.get("refresh_token")),
-                "user_id": profile.get("user_id"), "login_time": token_data.get("login_time"),
-                "message": "Zerodha session is active."}
+        current_session = await load_session(session) or token_data
+        return {
+            "configured": True,
+            "connected": True,
+            "refresh_supported": bool(current_session.get("refresh_token")),
+            "user_id": profile.get("user_id"),
+            "login_time": current_session.get("login_time"),
+            "message": "Zerodha session is active.",
+        }
     except Exception:
-        return {"configured": True, "connected": False,
-                "refresh_supported": bool(token_data.get("refresh_token")),
-                "message": "Zerodha session expired or unavailable. Login again."}
+        return {
+            "configured": True,
+            "connected": False,
+            "refresh_supported": bool(token_data.get("refresh_token")),
+            "message": "Zerodha session expired or unavailable. Login again.",
+        }
 
 
 @router.post("/refresh")
@@ -92,7 +109,10 @@ async def refresh_session(session: AsyncSession = Depends(get_db)):  # noqa: B00
         raise HTTPException(status_code=409, detail="No saved Zerodha session. Login first.")
     refresh_token = token_data.get("refresh_token")
     if not refresh_token:
-        raise HTTPException(status_code=409, detail="This Zerodha app did not receive a refresh token. Daily Kite login is required.")
+        raise HTTPException(
+            status_code=409,
+            detail="This Zerodha app did not receive a refresh token. Daily Kite login is required.",
+        )
     from kiteconnect import KiteConnect
 
     def renew():
