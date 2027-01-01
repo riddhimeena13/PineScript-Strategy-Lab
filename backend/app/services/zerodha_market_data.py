@@ -106,7 +106,7 @@ class ZerodhaMarketData:
         if exchange not in {"NSE", "MCX"}:
             raise ValueError("Only NSE and MCX quotes are enabled.")
         if not re.fullmatch(r"[A-Z0-9&_-]{1,30}", symbol):
-            raise ValueError("Invalid trading symbol.")
+            raise ValueError(f"Invalid {exchange} trading symbol.")
         key = f"{exchange}:{symbol}"
         result = self._client(access_token).quote([key])
         quote = result.get(key)
