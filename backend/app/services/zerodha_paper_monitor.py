@@ -75,6 +75,7 @@ class ZerodhaPaperMonitor:
         self._task: asyncio.Task | None = None
         self._loop: asyncio.AbstractEventLoop | None = None
         self._ticker: Any | None = None
+        self._ticker_access_token: str | None = None
         self._ticker_lock = threading.RLock()
         self._token_to_symbol: dict[int, str] = {}
         self._symbol_to_token: dict[str, int] = {}
@@ -137,17 +138,21 @@ class ZerodhaPaperMonitor:
                     else:
                         token = await get_active_access_token(session)
                         if not token:
+                            self._close_ticker()
                             self._state = "waiting_for_zerodha_login"
                             self._last_error = "Connect Zerodha to start live paper monitoring."
                         else:
-                            # KiteTicker keeps its object after reconnect attempts are exhausted.
-                            # Discard it so the supervisor can create a fresh connection.
-                            if self._state == "disconnected":
+                            # Rebuild the socket when the active session token changes or
+                            # the previous socket exhausts its reconnect attempts.
+                            if self._ticker is not None and (
+                                self._state == "disconnected"
+                                or self._ticker_access_token != token
+                            ):
                                 self._close_ticker()
                             if self._ticker is None:
                                 await self._connect(token)
-                        if self._ticker is not None and self._state == "connected":
-                            await self._sync_subscriptions(symbols, token)
+                            if self._ticker is not None and self._state == "connected":
+                                await self._sync_subscriptions(symbols, token)
             except asyncio.CancelledError:
                 raise
             except Exception as exc:
@@ -188,6 +193,7 @@ class ZerodhaPaperMonitor:
                 self._token_to_symbol = {v: k for k, v in token_map.items()}
                 self._symbol_to_token = token_map
                 self._ticker = ticker
+                self._ticker_access_token = access_token
                 self._subscribed.clear()
             await asyncio.to_thread(ticker.connect, threaded=True)
         except Exception as exc:  # noqa: BLE001
@@ -281,18 +287,40 @@ class ZerodhaPaperMonitor:
             normalized = broker_timestamp
             if normalized.tzinfo is None:
                 normalized = normalized.replace(tzinfo=UTC)
-            self._last_broker_timestamp_by_token[instrument_token] = normalized
-        asyncio.create_task(self._apply_tick(instrument_token, price))
+        asyncio.create_task(
+            self._apply_tick(instrument_token, price, broker_timestamp)
+        )
 
-    async def _apply_tick(self, instrument_token: int, price: Decimal) -> None:
+    async def _apply_tick(
+        self,
+        instrument_token: int,
+        price: Decimal,
+        broker_timestamp: datetime | None = None,
+    ) -> None:
         symbol = self._token_to_symbol.get(instrument_token)
         if not symbol or price <= 0:
             return
         lock = self._tick_locks_by_token.setdefault(instrument_token, asyncio.Lock())
         async with lock:
+            if broker_timestamp is not None:
+                previous = self._last_broker_timestamp_by_token.get(instrument_token)
+                if not is_newer_tick(previous, broker_timestamp):
+                    logger.debug(
+                        "Ignoring duplicate/out-of-order tick for token %s at %s",
+                        instrument_token,
+                        broker_timestamp,
+                    )
+                    return
             try:
                 async with SessionLocal() as session:
                     changed = await mark_symbol(session, symbol, price)
+                # Commit the timestamp only after DB processing succeeds. A failed tick
+                # can therefore be retried if the broker delivers it again.
+                if broker_timestamp is not None:
+                    normalized = broker_timestamp
+                    if normalized.tzinfo is None:
+                        normalized = normalized.replace(tzinfo=UTC)
+                    self._last_broker_timestamp_by_token[instrument_token] = normalized
                 self._last_tick_at = datetime.now(UTC).isoformat()
                 for position in changed:
                     if position.status == "closed":
@@ -329,7 +357,9 @@ class ZerodhaPaperMonitor:
     def _close_ticker(self) -> None:
         with self._ticker_lock:
             ticker, self._ticker = self._ticker, None
+            self._ticker_access_token = None
             self._subscribed.clear()
+            self._last_broker_timestamp_by_token.clear()
         if ticker is not None:
             try:
                 ticker.close()
