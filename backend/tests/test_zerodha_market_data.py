@@ -84,7 +84,7 @@ def test_quote_rejects_unsupported_exchange_and_invalid_symbol(monkeypatch):
     import pytest
 
     with pytest.raises(ValueError, match="Only NSE"):
-        adapter.quote("RELIANCE", exchange="NFO")
+        adapter.quote("RELIANCE", exchange="CDS")
     with pytest.raises(ValueError, match="Invalid NSE"):
         adapter.quote("RELIANCE/../../")
 
@@ -163,3 +163,72 @@ def test_search_all_finds_nse_and_bse_indices_with_common_aliases(monkeypatch):
     assert any(item["tradingsymbol"] == "NIFTY 50" and item["instrument_type"] == "INDEX" for item in nifty)
     assert any(item["tradingsymbol"] == "NIFTY BANK" and item["exchange"] == "NSE" for item in bank_nifty)
     assert any(item["tradingsymbol"] == "SENSEX" and item["exchange"] == "BSE" for item in sensex)
+
+
+def test_search_all_includes_active_nfo_and_bfo_index_futures(monkeypatch):
+    from datetime import date
+
+    class DerivativesKite:
+        def instruments(self, exchange):
+            if exchange == "NFO":
+                return [{
+                    "instrument_token": 701,
+                    "tradingsymbol": "NIFTY27JANFUT",
+                    "name": "NIFTY",
+                    "segment": "NFO-FUT",
+                    "instrument_type": "FUT",
+                    "lot_size": 65,
+                    "expiry": date(2027, 1, 28),
+                }, {
+                    "instrument_token": 702,
+                    "tradingsymbol": "BANKNIFTY27JANFUT",
+                    "name": "NIFTY BANK",
+                    "segment": "NFO-FUT",
+                    "instrument_type": "FUT",
+                    "lot_size": 30,
+                    "expiry": date(2027, 1, 28),
+                }]
+            if exchange == "BFO":
+                return [{
+                    "instrument_token": 703,
+                    "tradingsymbol": "SENSEX27JANFUT",
+                    "name": "SENSEX",
+                    "segment": "BFO-FUT",
+                    "instrument_type": "FUT",
+                    "lot_size": 20,
+                    "expiry": date(2027, 1, 28),
+                }]
+            return []
+
+    adapter = ZerodhaMarketData()
+    monkeypatch.setattr(adapter, "_client", lambda access_token=None: DerivativesKite())
+
+    nifty = adapter.search_instruments("NIFTY 50", exchange="ALL")
+    bank_nifty = adapter.search_instruments("BANK NIFTY", exchange="ALL")
+    sensex = adapter.search_instruments("SENSEX", exchange="ALL")
+
+    assert any(item["tradingsymbol"] == "NIFTY27JANFUT" and item["lot_size"] == 65 for item in nifty)
+    assert any(item["tradingsymbol"] == "BANKNIFTY27JANFUT" and item["lot_size"] == 30 for item in bank_nifty)
+    assert any(item["tradingsymbol"] == "SENSEX27JANFUT" and item["exchange"] == "BFO" for item in sensex)
+
+
+def test_quote_supports_nfo_futures(monkeypatch):
+    class FuturesQuoteKite:
+        def quote(self, instruments):
+            assert instruments == ["NFO:NIFTY27JANFUT"]
+            return {
+                "NFO:NIFTY27JANFUT": {
+                    "instrument_token": 701,
+                    "last_price": 25000,
+                    "volume": 1000,
+                    "ohlc": {"open": 24900, "high": 25100, "low": 24850, "close": 24950},
+                }
+            }
+
+    adapter = ZerodhaMarketData()
+    monkeypatch.setattr(adapter, "_client", lambda access_token=None: FuturesQuoteKite())
+    quote = adapter.quote("NIFTY27JANFUT", exchange="NFO")
+
+    assert quote["exchange"] == "NFO"
+    assert quote["instrument_token"] == 701
+    assert quote["last_price"] == 25000.0
